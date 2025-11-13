@@ -10,7 +10,7 @@ type Props = {
 export default function TripCard({ id, title, date, cover }: Props) {
   return (
     <Link
-      href={`/tripnotes/${id}/map`}
+      href={`/trip/${id}/map`}
       className="group relative h-[250px] w-[400px] shrink-0 overflow-hidden rounded-[30px] shadow"
     >
       <img
