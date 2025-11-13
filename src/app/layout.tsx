@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Header from "@/components/common/Header";
 import { Noto_Sans_KR } from "next/font/google";
 import "./globals.css";
 
@@ -22,6 +23,7 @@ export default function RootLayout({
   return (
     <html lang="ko" className={noto.variable}>
       <body className="antialiased">
+        <Header />
         {children}
       </body>
     </html>
