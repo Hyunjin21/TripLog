@@ -13,7 +13,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="ko">
-      <body className="antialiased">
+      <body className="min-h-screen w-full antialiased bg-white text-gray-900">
         {children}
       </body>
     </html>
