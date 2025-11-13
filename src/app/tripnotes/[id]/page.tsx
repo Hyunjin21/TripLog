@@ -1,10 +1,9 @@
 import Link from "next/link";
 import Image from "next/image";
 
-// React 18/19 모두 호환: Promise/값 모두 허용
+// Vercel 타입 생성과 맞춤 (React 18/19 모두 OK)
 type Params = { id: string };
-type MaybePromise<T> = T | Promise<T>;
-type PageProps = { params: MaybePromise<Params> };
+type PageProps = { params?: Promise<Params> };
 
 // 임시 데이터
 const MOCK = {
@@ -15,13 +14,13 @@ const MOCK = {
   images: Array.from({ length: 6 }, () => "/images/BackgroundImage.png"),
 };
 
-export async function generateMetadata({ params }: { params: MaybePromise<Params> }) {
-  const { id } = await Promise.resolve(params);
-  return { title: `TripNote ${id}` };
+export async function generateMetadata({ params }: PageProps) {
+  const { id } = await (params ?? Promise.resolve({ id: "" }));
+  return { title: id ? `TripNote ${id}` : "TripNote" };
 }
 
 export default async function TripnoteDetailPage({ params }: PageProps) {
-  const { id } = await Promise.resolve(params); 
+  const { id } = await (params ?? Promise.resolve({ id: "" }));
   const { title, dateText, summary, images } = MOCK;
   const [first, ...rest] = images;
 
