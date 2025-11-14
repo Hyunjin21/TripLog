@@ -4,26 +4,44 @@ type Side = "left" | "right";
 
 export default function DockPanel({
   side,
-  tabTop = 64,           // ✅ 탭(책갈피)만 화면 위에서부터 위치(px)
   width,
   open,
   label,
   onToggle,
+  embedded = false,
+  tabTop = 64, // 기본 모드는 유지되므로 props는 남김
   children,
 }: {
   side: Side;
-  tabTop?: number;        // ✅ camelCase
+  tabTop?: number;
   width: number;
   open: boolean;
   label: string;
   onToggle: () => void;
+  embedded?: boolean;
   children?: React.ReactNode;
 }) {
-  // 슬라이드 변환
+  // ✅ embedded 모드: 부모 flex 레이아웃에만 참여 (탭은 렌더하지 않음)
+  if (embedded) {
+    if (!open) return null;
+    return (
+      <div
+        className="relative h-full bg-white border-r shadow-sm flex flex-col shrink-0 pointer-events-auto"
+        style={{ width }}
+        aria-label={`${label} 패널`}
+      >
+        <div className="min-h-0 flex-1 overflow-auto">
+          {children}
+        </div>
+      </div>
+    );
+  }
+
+  // ✅ 기본(슬라이드) 모드: 기존 동작 유지
   const panelTransform =
     side === "left"
-      ? (open ? "translateX(0px)" : `translateX(-${width}px)`)
-      : (open ? "translateX(0px)" : `translateX(${width}px)`);
+      ? open ? "translateX(0px)" : `translateX(-${width}px)`
+      : open ? "translateX(0px)" : `translateX(${width}px)`;
 
   const tabTransform =
     side === "left"
@@ -34,7 +52,6 @@ export default function DockPanel({
 
   return (
     <>
-      {/* 탭: 항상 보임, 패널 가장자리와 함께 이동 */}
       <button
         onClick={onToggle}
         className={`fixed ${sidePos} z-30 ${side === "left" ? "rounded-r" : "rounded-l"}
@@ -45,14 +62,12 @@ export default function DockPanel({
         {label}
       </button>
 
-      {/* 패널 본체: 화면 맨 위부터 꽉 채움 (헤더는 z-30으로 올려두면 위에 뜸) */}
       <aside
         className={`fixed ${sidePos} inset-y-0 bg-white shadow-xl border z-20
                     transition-transform duration-200 ease-out will-change-transform`}
         style={{ width, transform: panelTransform }}
         aria-hidden={!open}
       >
-        {/* 필요시 내부에 header 넣고, 아래 영역에 overflow-auto 주면 됨 */}
         <div className="h-full overflow-auto">{children}</div>
       </aside>
     </>

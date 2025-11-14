@@ -107,7 +107,7 @@ export default function MapShell({ tripId, tripTitle, date }: Props) { // âœ… ë°
     mapRef.current.addMarker({ lat: p.lat, lng: p.lng });
   }
   return (
-    <main className="relative h-[calc(100vh-64px)] w-full overflow-hidden">
+    <main className="relative h-[calc(100vh)] w-full overflow-hidden">
        <div className="absolute inset-0">
         <MapCanvas
           ref={mapRef}
