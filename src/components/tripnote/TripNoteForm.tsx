@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { Calendar } from "@/components/ui/calendar"; 
 
 type Place = { id: string; title: string; subtitle?: string };
 
@@ -17,7 +18,7 @@ const MOCK_PLACES: Place[] = [
 ];
 
 type Props = {
-  onGenerate?: (images: string[]) => void; // 부모에게 이미지 전달(모달 열 때 사용)
+  onGenerate?: (images: string[]) => void;
 };
 
 export default function TripNoteForm({ onGenerate }: Props) {
@@ -25,13 +26,15 @@ export default function TripNoteForm({ onGenerate }: Props) {
   const [images, setImages] = React.useState<string[]>([]);
   const fileRef = React.useRef<HTMLInputElement>(null);
 
+  const [date, setDate] = React.useState<Date | undefined>(undefined);
+  const [isCalendarOpen, setIsCalendarOpen] = React.useState(false);
+
   const handlePick = () => fileRef.current?.click();
 
   const handleFiles = async (files: FileList | null) => {
     if (!files) return;
     const arr = Array.from(files);
 
-    // File → dataURL
     const toDataURL = (f: File) =>
       new Promise<string>((resolve, reject) => {
         const fr = new FileReader();
@@ -42,7 +45,7 @@ export default function TripNoteForm({ onGenerate }: Props) {
 
     const newUrls = await Promise.all(arr.map(toDataURL));
     setImages((prev) => {
-      const merged = [...prev, ...newUrls].slice(0, 10); // 최대 10장
+      const merged = [...prev, ...newUrls].slice(0, 10);
       return merged;
     });
   };
@@ -52,9 +55,22 @@ export default function TripNoteForm({ onGenerate }: Props) {
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    // 로컬 저장 (임시)
     localStorage.setItem("tripnote:new:images", JSON.stringify(images));
     onGenerate?.(images);
+  };
+
+  const formatDateLabel = (d?: Date) => {
+    if (!d) return "날짜를 선택해주세요";
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${year}.${month}.${day}`;
+  };
+
+  const handleDateSelect = (selected: Date | undefined) => {
+    if (!selected) return;
+    setDate(selected);
+    setIsCalendarOpen(false); 
   };
 
   return (
@@ -64,14 +80,40 @@ export default function TripNoteForm({ onGenerate }: Props) {
         <div>
           <div className="mb-[40px]">
             <p className="font-bold text-[22px] pb-[20px]">날짜</p>
-            <button
-              type="button"
-              className="w-[710px] h-[52px] border rounded-[10px] border-[#646464] flex items-center"
-            >
-              <span className="pl-[20px] font-normal text-[18px] text-[#959595]">
-                날짜를 선택해주세요
-              </span>
-            </button>
+
+            <div className="relative w-[710px]">
+              <button
+                type="button"
+                className="w-full h-[52px] border rounded-[10px] border-[#646464] flex items-center"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsCalendarOpen((prev) => !prev);
+                }}
+              >
+                <span
+                  className={`pl-[20px] font-normal text-[18px] ${
+                    date ? "text-[#323232]" : "text-[#959595]"
+                  }`}
+                >
+                  {formatDateLabel(date)}
+                </span>
+              </button>
+
+              {isCalendarOpen && (
+                <div
+                  className="absolute z-50 mt-[10px] rounded-[10px] border bg-background p-[10px] shadow-xl"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <Calendar
+                    mode="single"
+                    selected={date}
+                    onSelect={handleDateSelect}
+                    className="rounded-[10px] border shadow-sm"
+                    captionLayout="dropdown"
+                  />
+                </div>
+              )}
+            </div>
           </div>
 
           <div>
@@ -103,12 +145,13 @@ export default function TripNoteForm({ onGenerate }: Props) {
         <div className="ml-[40px]">
           <p className="font-bold text-[22px] pb-[20px]">사진 추가하기</p>
 
-          {/* 사진 */}
           <div
             role="button"
             tabIndex={0}
             onClick={handlePick}
-            onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && handlePick()}
+            onKeyDown={(e) =>
+              (e.key === "Enter" || e.key === " ") && handlePick()
+            }
             className="w-[710px] h-[520px] rounded-[10px] border border-dashed border-[#646464] p-[20px] overflow-y-auto cursor-pointer"
           >
             {images.length === 0 ? (
@@ -146,7 +189,6 @@ export default function TripNoteForm({ onGenerate }: Props) {
             )}
           </div>
 
-          {/* 숨김 파일 입력 */}
           <input
             ref={fileRef}
             type="file"

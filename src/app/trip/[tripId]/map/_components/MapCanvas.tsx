@@ -1,5 +1,6 @@
 "use client";
 
+
 import {
   useEffect,
   useRef,
@@ -30,7 +31,6 @@ type Props = {
   useClusterer?: boolean;
 };
 
-const KAKAO_KEY = process.env.NEXT_PUBLIC_KAKAO_MAP_APP_KEY; // ✅ 환경변수 사용
 
 const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(
   {
@@ -74,7 +74,7 @@ const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(
       return;
     }
 
-    const src = `https://dapi.kakao.com/v2/maps/sdk.js?autoload=false&appkey=9d4b026f1d1ee43003937064e3b1e8ed&libraries=services,clusterer`;
+    const src = `https://dapi.kakao.com/v2/maps/sdk.js?autoload=false&appkey=${process.env.NEXT_PUBLIC_KAKAO_JAVASCRIPT_KEY}&libraries=services,clusterer`;
     const s = document.createElement("script");
     s.id = "kakao-sdk";
     s.src = src;
