@@ -40,7 +40,7 @@ export default function LoginPage() {
     <section className="p-6">
       <h1 className="text-xl font-semibold mb-4 text-center">LOGIN</h1>
 
-       <hr className="my-7 border-t border-[#959595]" />
+      <hr className="my-7 border-t border-[#959595]" />
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-1">

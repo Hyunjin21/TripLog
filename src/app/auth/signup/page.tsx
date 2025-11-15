@@ -115,7 +115,7 @@ export default function SignupPage() {
 
             <p className="text-sm text-start mt-4">
                 이미 계정이 있으신가요?{" "}
-                <a href="/auth/login" className="text-[#008CFF] hover:underline">
+                <a href="/auth/login" className="text-[#323232] hover:underline">
                      로그인
                 </a>
             </p>
