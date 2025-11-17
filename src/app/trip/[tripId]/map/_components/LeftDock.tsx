@@ -140,8 +140,10 @@ import { usePanelStore } from "../_stores/usePanelStore";
 import DockPanel from "./DockPanel";
 import SearchPanel from "./SearchPanel";
 import WishlistPanel from "./WishlistPanel";
+import { getWishlistPlaces, addWishlistPlace } from "../_lib/wishlistApi";
+import type { Place } from "@/app/trip/_types/place";
 
-type Place = { id: string; name: string; address?: string; category?: string; lat?: number; lng?: number };
+// type Place = { id: string; name: string; address?: string; category?: string; lat?: number; lng?: number };
 
 type LeftDockProps = {
   tripId: string;
@@ -160,20 +162,113 @@ export default function LeftDock({
   onSelectPlace,
   onAIRecommend,
 }: LeftDockProps) {
+  // const { panels, toggle } = usePanelStore();
+  // const [wishlistItems, setWishlistItems] = useState<Place[]>([]);
+
+  // useEffect(() => {
+  //   const tid = Number(tripId);
+  //   if (!tid) return;
+
+  //   getWishlistPlaces(tid)
+  //     .then(setWishlistItems)
+  //     .catch((e) => console.error("[wishlist fetch error]", e));
+  // }, [tripId]);
+
+  // // ✅ 삭제 함수
+  // const removeFromWishlist = (id: string) => {
+  //   setWishlistItems((prev) => prev.filter((item) => item.id !== id));
+  // };
+
+  // const addToWishlist = async (place: Place) => {
+  //   const tid = Number(tripId);
+  //   if (!tid) return;
+
+  //   try {
+  //     await addWishlistPlace(tid, place, {
+  //       memo: "",        // 나중에 메모/AI여부 넣고 싶으면 여기서!
+  //       isAi: false,
+  //     });
+
+  //     setWishlistItems((prev) => {
+  //       if (prev.some((p) => p.id === place.id)) return prev; // 중복 방지
+  //       return [...prev, place];
+  //     });
+  //   } catch (e) {
+  //     console.error("[wishlist add error]", e);
+  //     alert("위시리스트 추가에 실패했어요.");
+  //   }
+  // };
+
+  // // 🔹 여기 추가: 클라이언트에서만 true가 되는 플래그
+  // const [mounted, setMounted] = useState(false);
+
+  // useEffect(() => {
+  //   setMounted(true); // 클라이언트에서만 실행
+  // }, []);
+
   const { panels, toggle } = usePanelStore();
-  const [wishlistItems, setWishlistItems] = useState<Place[]>([]);
 
-  // ✅ 삭제 함수
-  const removeFromWishlist = (id: string) => {
-    setWishlistItems((prev) => prev.filter((item) => item.id !== id));
-  };
+// 1) 상태 훅들
+const [wishlistItems, setWishlistItems] = useState<Place[]>([]);
+const [mounted, setMounted] = useState(false);
 
-  // 🔹 여기 추가: 클라이언트에서만 true가 되는 플래그
-  const [mounted, setMounted] = useState(false);
+// 2) 위시리스트 초기 로딩
+useEffect(() => {
+  const tid = Number(tripId);
+  if (!tid) return;
 
-  useEffect(() => {
-    setMounted(true); // 클라이언트에서만 실행
-  }, []);
+  getWishlistPlaces(tid)
+    .then(setWishlistItems)
+    .catch((e) => console.error("[wishlist fetch error]", e));
+}, [tripId]);
+
+// 3) 클라이언트에서만 포털 렌더
+useEffect(() => {
+  setMounted(true);
+}, []);
+
+// 4) 위시리스트 삭제
+const removeFromWishlist = (id: string) => {
+  setWishlistItems((prev) => prev.filter((item) => item.id !== id));
+};
+
+// 5) 위시리스트 추가
+// const addToWishlist = async (place: Place) => {
+//   const tid = Number(tripId);
+//   if (!tid) return;
+
+//   try {
+//     await addWishlistPlace(tid, place, {
+//       memo: "",
+//       isAi: false,
+//     });
+
+//     setWishlistItems((prev) => {
+//       if (prev.some((p) => p.id === place.id)) return prev;
+//       return [...prev, place];
+//     });
+//   } catch (e) {
+//     console.error("[wishlist add error]", e);
+//     alert("위시리스트 추가에 실패했어요.");
+//   }
+// };
+
+const addToWishlist = async (place: Place) => {
+  const tid = Number(tripId);
+  if (!tid) return;
+
+  try {
+    const item = await addWishlistPlace(tid, place);
+
+    setWishlistItems((prev) => {
+      if (prev.some((p) => p.id === place.id)) return prev;
+      return [...prev, place];
+    });
+  } catch (e) {
+    alert("위시리스트 추가에 실패했어요!");
+  }
+};
+
 
   const abortRef = useRef<AbortController | null>(null);
   const fetchSearch = useCallback(async (q: string): Promise<Place[]> => {
@@ -248,6 +343,7 @@ export default function LeftDock({
                 onSearchPlaces={handleSearch}
                 onAIRecommend={onAIRecommend}
                 onSelectPlace={onSelectPlace}
+                onAddToWishlist={addToWishlist}
               />
             </DockPanel>
           )}

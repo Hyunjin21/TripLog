@@ -4,15 +4,16 @@ import { useRef } from "react";
 import LeftDock from "./LeftDock";
 import RightDock from "./RightDock";
 import MapCanvas, { MapHandle } from "./MapCanvas";
+import type { Place } from "@/app/trip/_types/place";
 
-type Place = {
-  id: string;
-  name: string;
-  address?: string;
-  category?: string;
-  lat?: number;
-  lng?: number;
-};
+// type Place = {
+//   id: string;
+//   name: string;
+//   address?: string;
+//   category?: string;
+//   lat?: number;
+//   lng?: number;
+// };
 
 type Props = {
   tripId: string;

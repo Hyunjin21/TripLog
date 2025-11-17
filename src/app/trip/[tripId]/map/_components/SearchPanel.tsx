@@ -2,17 +2,17 @@
 
 import { useMemo, useState } from "react";
 import Image from "next/image";
+import type { Place } from "@/app/trip/_types/place"; 
 
-
-type Place = {
-  id: string;
-  name: string;
-  address?: string;
-  category?: string; // "카페" | "맛집" | "관광지" ...
-  lat?: number;
-  lng?: number;
-  thumbnailUrl?: string;
-};
+// type Place = {
+//   id: string;
+//   name: string;
+//   address?: string;
+//   category?: string; // "카페" | "맛집" | "관광지" ...
+//   lat?: number;
+//   lng?: number;
+//   thumbnailUrl?: string;
+// };
 
 type Props = {
   tripId: string;
