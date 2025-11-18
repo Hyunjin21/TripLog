@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 
 const BACKEND_BASE =
   process.env.BACKEND_BASE_URL ?? "http://localhost:8080";
@@ -49,27 +49,47 @@ export async function POST(
 }
 
 // 위시리스트 삭제
-export async function DELETE(
-  req: NextRequest,
-  { params }: { params: Promise<{ tripId: string; wishlistId?: string }> }
-) {
-  const { tripId, wishlistId } = await params;
+// export async function DELETE(
+//   req: NextRequest,
+//   context: { params: { tripId: string; wishlistItemId: string } }
+// ) {
+//   const { tripId, wishlistItemId } = context.params;
 
-  if (!wishlistId) {
-    return new Response("wishlistId required", { status: 400 });
-  }
+//   try {
+//     // 브라우저에서 온 쿠키/Authorization
+//     const cookie = req.headers.get("cookie") ?? "";
+//     let auth = req.headers.get("authorization") ?? "";
 
-  const res = await fetch(
-    `${BACKEND_BASE}/api/trips/${tripId}/wishlist/${wishlistId}`,
-    {
-      method: "DELETE",
-      headers: DEV_ACCESS_TOKEN
-        ? {
-            Authorization: `Bearer ${DEV_ACCESS_TOKEN}`,
-          }
-        : undefined,
-    }
-  );
+//     // 로컬에서 토큰 없으면 DEV 토큰으로 대체
+//     if (!auth && DEV_ACCESS_TOKEN) {
+//       auth = `Bearer ${DEV_ACCESS_TOKEN}`;
+//     }
 
-  return new Response(null, { status: res.status });
-}
+//     const backendRes = await fetch(
+//       `${BACKEND_BASE}/api/trips/${tripId}/wishlist/${wishlistItemId}`,
+//       {
+//         method: "DELETE",
+//         headers: {
+//           ...(cookie ? { cookie } : {}),
+//           ...(auth ? { Authorization: auth } : {}),
+//         },
+//       }
+//     );
+
+//     const text = await backendRes.text();
+
+//     return new NextResponse(text, {
+//       status: backendRes.status,
+//       headers: {
+//         "Content-Type":
+//           backendRes.headers.get("Content-Type") ?? "text/plain",
+//       },
+//     });
+//   } catch (err: any) {
+//     console.error("[wishlist DELETE proxy error]", err);
+//     return NextResponse.json(
+//       { error: "Proxy error", detail: String(err) },
+//       { status: 500 }
+//     );
+//   }
+// }

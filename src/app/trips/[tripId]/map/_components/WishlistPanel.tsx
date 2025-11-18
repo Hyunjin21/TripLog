@@ -17,7 +17,7 @@ type Props = {
   date: string;                 // "2025-12-27"
   items: Place[];               // 위시리스트 전체
   todayIds?: string[];          // ai 생성하기에 필요한 위시리스트 장소 목록 (백엔드용)
-  onRemove?: (id: string) => void;
+  onRemove?: (place: Place) => void;
   onSelectPlace?: (p: Place) => void;  // 지도 포커싱
   onToggleToday?: (id: string, next: boolean) => void;
 
@@ -204,7 +204,7 @@ export default function WishlistPanel({
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            onRemove(p.id);
+                            onRemove(p);   // <-- Place 전체 전달!
                           }}
                           className="rounded-[8px] border px-2 py-1 text-[11px] text-red-500 hover:bg-red-50 border-red-200"
                           aria-label="위시리스트에서 삭제"
@@ -213,6 +213,7 @@ export default function WishlistPanel({
                           삭제
                         </button>
                       )}
+
                     </div>
                   </div>
                 </li>

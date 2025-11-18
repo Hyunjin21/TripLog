@@ -6,7 +6,7 @@ import { usePanelStore } from "../_stores/usePanelStore";
 import DockPanel from "./DockPanel";
 import SearchPanel from "./SearchPanel";
 import WishlistPanel from "./WishlistPanel";
-import { getWishlistPlaces, addWishlistPlace } from "../_lib/wishlistApi";
+import { getWishlistPlaces, addWishlistPlace, deleteWishlistItem } from "../_lib/wishlistApi";
 import type { Place } from "@/app/trips/_types/place";
 
 // type Place = { id: string; name: string; address?: string; category?: string; lat?: number; lng?: number };
@@ -54,10 +54,30 @@ useEffect(() => {
 }, []);
 
 // 4) 위시리스트 삭제
-const removeFromWishlist = (id: string) => {
-  setWishlistItems((prev) => prev.filter((item) => item.id !== id));
-};
+const handleRemoveWishlist = async (place: Place) => {
+  const tid = Number(tripId);
+  if (!tid) return;
 
+  // 1) 백엔드 삭제 시도 (wishlistItemId가 있을 때만)
+  if (place.wishlistItemId != null) {
+    try {
+      await deleteWishlistItem(tid, place.wishlistItemId);
+    } catch (e) {
+      console.error("[wishlist delete failed]", e);
+      alert("위시리스트 삭제에 실패했어요 😢");
+      return;
+    }
+  }
+
+  // 2) 프론트 상태에서 제거 (kakaoPlaceId 기준)
+  setWishlistItems((prev) =>
+    prev.filter(
+      (item) =>
+        item.id !== place.id && // kakaoPlaceId
+        item.wishlistItemId !== place.wishlistItemId
+    )
+  );
+};
 // 5) 위시리스트 추가
 // const addToWishlist = async (place: Place) => {
 //   const tid = Number(tripId);
@@ -236,7 +256,7 @@ const fetchAIRecommend = useCallback(
               <WishlistPanel
                 date={date}
                 items={wishlistItems}
-                onRemove={(id) => removeFromWishlist(id)}
+                onRemove={handleRemoveWishlist}
                 // onAskAI={(places) => {
                 //   // ✅ 토글된 장소들만 여기로 옴
                 //   onAskAIFromWishlist?.(places);

@@ -132,3 +132,21 @@ export async function addWishlistPlace(
     throw new Error("위시리스트 추가 실패");
   }
 }
+
+export async function deleteWishlistItem(
+  tripId: number,
+  wishlistItemId: number
+): Promise<void> {
+  const res = await fetch(
+    `/api/trips/${tripId}/wishlist/${wishlistItemId}`,
+    {
+      method: "DELETE",
+      credentials: "include",
+    }
+  );
+
+  if (!res.ok) {
+    console.error("[wishlist DELETE error]", await res.text());
+    throw new Error("위시리스트 삭제 실패");
+  }
+}
