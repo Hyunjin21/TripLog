@@ -1,4 +1,3 @@
-// src/app/trip/_types/place.ts
 export type Place = {
   id: string;
   name: string;
@@ -7,4 +6,5 @@ export type Place = {
   lat?: number;
   lng?: number;
   thumbnailUrl?: string;
+  wishlistItemId?: number;
 };

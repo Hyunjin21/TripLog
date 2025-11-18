@@ -16,9 +16,10 @@ export type Place = {
 type Props = {
   date: string;                 // "2025-12-27"
   items: Place[];               // 위시리스트 전체
-  todayIds?: string[];          // ✅ 진짜 "오늘의 일정"에 포함된 place id 목록 (백엔드용)
+  todayIds?: string[];          // ai 생성하기에 필요한 위시리스트 장소 목록 (백엔드용)
   onRemove?: (id: string) => void;
   onSelectPlace?: (p: Place) => void;  // 지도 포커싱
+  onToggleToday?: (id: string, next: boolean) => void;
 
   // 하단 CTA 콜백
   onAskAI?: (items: Place[]) => void;             // AI 일정 짜기
@@ -31,6 +32,7 @@ export default function WishlistPanel({
   todayIds,
   onRemove,
   onSelectPlace,
+  onToggleToday,
   onAskAI,
   onCreateTodayNote,
 }: Props) {
@@ -223,16 +225,29 @@ export default function WishlistPanel({
       {/* 하단 고정 CTA */}
       <div className="sticky bottom-0 left-0 right-0 px-4 py-3 pb-[calc(env(safe-area-inset-bottom)+40px)]">
         {tab === "base" ? (
-          <button
-            // 🔥 지금은 그냥 전체 items 혹은 markedTodayIds 써도 됨. 일단 전체로 두자.
-            onClick={() => onAskAI?.(items)}
-            disabled={baseCount === 0}
+        //   <button
+        //     // 🔥 지금은 그냥 전체 items 혹은 markedTodayIds 써도 됨. 일단 전체로 두자.
+        //     onClick={() => onAskAI?.(items)}
+        //     disabled={baseCount === 0}
+        //     className="w-full h-10 rounded-[10px] bg-[#008CFF] text-white text-sm font-medium
+        //                disabled:opacity-50 disabled:cursor-not-allowed
+        //                hover:bg-[#008CFF]/90 focus:outline-none focus:ring-2 focus:ring-[#008CFF]/40"
+        //   >
+        //     AI 여행 플래너에게 도움받기
+        //   </button>
+        <button
+            onClick={() => {
+            // 🔹 markedTodayIds 기준으로 후보만 뽑기
+            const selected = items.filter((p) => markedSet.has(p.id));
+            onAskAI?.(selected);
+            }}
+            disabled={baseCount === 0 || markedTodayIds.length === 0}
             className="w-full h-10 rounded-[10px] bg-[#008CFF] text-white text-sm font-medium
-                       disabled:opacity-50 disabled:cursor-not-allowed
-                       hover:bg-[#008CFF]/90 focus:outline-none focus:ring-2 focus:ring-[#008CFF]/40"
-          >
+                    disabled:opacity-50 disabled:cursor-not-allowed
+                    hover:bg-[#008CFF]/90 focus:outline-none focus:ring-2 focus:ring-[#008CFF]/40"
+        >
             AI 여행 플래너에게 도움받기
-          </button>
+        </button>
         ) : (
           <button
             onClick={() => onCreateTodayNote?.(todayOnly)}

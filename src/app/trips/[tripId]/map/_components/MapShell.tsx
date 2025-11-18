@@ -1,19 +1,13 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import LeftDock from "./LeftDock";
 import RightDock from "./RightDock";
 import MapCanvas, { MapHandle } from "./MapCanvas";
-import type { Place } from "@/app/trip/_types/place";
+import type { Place } from "@/app/trips/_types/place";
+import { usePanelStore } from "../_stores/usePanelStore";
+import { recommendPlacesAI } from "../_lib/aiRecommendApi";
 
-// type Place = {
-//   id: string;
-//   name: string;
-//   address?: string;
-//   category?: string;
-//   lat?: number;
-//   lng?: number;
-// };
 
 type Props = {
   tripId: string;
@@ -24,6 +18,10 @@ type Props = {
 
 export default function MapShell({ tripId, tripTitle, date }: Props) { // ✅ 반드시 default export
       const mapRef = useRef<MapHandle | null>(null);
+      const { toggle, panels } = usePanelStore();
+      const [aiOpen, setAiOpen] = useState(false);
+  const [aiCandidates, setAiCandidates] = useState<Place[]>([]);
+
 
       function waitKakaoServices(timeoutMs = 4000): Promise<boolean> {
   return new Promise((resolve) => {
@@ -107,6 +105,16 @@ export default function MapShell({ tripId, tripTitle, date }: Props) { // ✅ �
     mapRef.current.setCenter({ lat: p.lat, lng: p.lng }, 4);
     mapRef.current.addMarker({ lat: p.lat, lng: p.lng });
   }
+
+  function handleAskAIFromWishlist(selected: Place[]) {
+    setAiCandidates(selected);
+
+    // 오른쪽 챗봇 패널 열기 (이미 열려 있으면 그대로)
+    if (!panels.chatbot.open) {
+      toggle("chatbot");
+    }
+  }
+
   return (
     <main className="relative h-[calc(100vh)] w-full overflow-hidden">
        <div className="absolute inset-0">
@@ -123,8 +131,13 @@ export default function MapShell({ tripId, tripTitle, date }: Props) { // ✅ �
             date={date}
             onSearchPlaces={onSearchPlaces}   // ★ 검색 → 마커세팅+fit
             onSelectPlace={onSelectPlace}     // ★ 개별 선택 → 이동+마커
+            onAIRecommend={(q) => recommendPlacesAI(tripId, q, 3)}
+            onAskAIFromWishlist={handleAskAIFromWishlist}
         />
-        <RightDock />
+        <RightDock 
+          tripId={tripId}
+          candidates={aiCandidates}
+        />
     </main>
   );
 }

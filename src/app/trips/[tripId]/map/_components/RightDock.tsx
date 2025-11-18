@@ -1,11 +1,16 @@
-// src/app/map/_components/RightDock.tsx
 "use client";
 
 import { usePanelStore } from "../_stores/usePanelStore";
 import DockPanel from "./DockPanel";
 import ChatbotPanel from "./ChatbotPanel";
+import type { Place } from "@/app/trips/_types/place";
 
-export default function RightDock() {
+type RightDockProps = {
+  tripId: string;
+  candidates: Place[];
+};
+
+export default function RightDock({ tripId, candidates }: RightDockProps) {
   const { panels, toggle } = usePanelStore();
 
   return (
@@ -17,7 +22,7 @@ export default function RightDock() {
       label="AI"
       onToggle={() => toggle("chatbot")}
     >
-      <ChatbotPanel />
+      <ChatbotPanel tripId={tripId} candidates={candidates} />
     </DockPanel>
   );
 }
