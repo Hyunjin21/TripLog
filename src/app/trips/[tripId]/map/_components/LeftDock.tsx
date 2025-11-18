@@ -103,15 +103,20 @@ const addToWishlist = async (place: Place) => {
   const tid = Number(tripId);
   if (!tid) return;
 
-  try {
-    const item = await addWishlistPlace(tid, place);
+  const alreadyExists = wishlistItems.some((p) => p.id === place.id);
+  if (alreadyExists) {
+    alert("이미 위시리스트에 추가된 장소예요 😊");
+    return;
+  }
 
-    setWishlistItems((prev) => {
-      if (prev.some((p) => p.id === place.id)) return prev;
-      return [...prev, place];
-    });
+   try {
+    await addWishlistPlace(tid, place);
+
+    // ✅ 2) 성공하면 로컬 상태에 추가
+    setWishlistItems((prev) => [...prev, place]);
   } catch (e) {
-    alert("위시리스트 추가에 실패했어요!");
+    console.error("[wishlist add error]", e);
+    alert("위시리스트 추가에 실패했어요 🥲");
   }
 };
 
