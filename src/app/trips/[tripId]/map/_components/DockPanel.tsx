@@ -23,12 +23,18 @@ export default function DockPanel({
 }) {
   // ✅ embedded 모드: 부모 flex 레이아웃에만 참여 (탭은 렌더하지 않음)
   if (embedded) {
-    if (!open) return null;
     return (
       <div
-        className="relative h-full bg-white border-r shadow-sm flex flex-col shrink-0 pointer-events-auto"
-        style={{ width }}
+        // className="relative h-full bg-white border-r shadow-sm flex flex-col shrink-0 pointer-events-auto"
+        // style={{ width }}
+        // aria-label={`${label} 패널`}
+        className={[
+          "relative h-full bg-white border-r shadow-sm flex flex-col shrink-0 overflow-hidden transition-[width,opacity] duration-200",
+          open ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none",
+        ].join(" ")}
+        style={{ width: open ? width : 0 }}
         aria-label={`${label} 패널`}
+        aria-hidden={!open}
       >
         <div className="min-h-0 flex-1 overflow-auto">
           {children}

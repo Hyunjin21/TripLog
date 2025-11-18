@@ -32,6 +32,9 @@ export default function LeftDock({
 }: LeftDockProps) {
 
   const { panels, toggle } = usePanelStore();
+  const [searchText, setSearchText] = useState("");
+const [searchResults, setSearchResults] = useState<Place[]>([]);
+
 
 // 1) 상태 훅들
 const [wishlistItems, setWishlistItems] = useState<Place[]>([]);
@@ -228,11 +231,11 @@ const fetchAIRecommend = useCallback(
       {/* 패널 영역 */}
       <div className="fixed left-0 top-0 h-full z-40 pointer-events-none">
         <div className="flex h-full min-h-0">
-          {panels.search.open && (
+
             <DockPanel
               side="left"
               width={panels.search.width}
-              open
+              open={panels.search.open}
               label="검색"
               onToggle={() => toggle("search")}
               embedded
@@ -247,13 +250,13 @@ const fetchAIRecommend = useCallback(
                 onAddToWishlist={addToWishlist}
               />
             </DockPanel>
-          )}
+        
 
-          {panels.wishlist.open && (
+
             <DockPanel
               side="left"
               width={panels.wishlist.width}
-              open
+              open={panels.wishlist.open}
               label="위시"
               onToggle={() => toggle("wishlist")}
               embedded
@@ -269,7 +272,6 @@ const fetchAIRecommend = useCallback(
                 onAskAI={onAskAIFromWishlist}
               />
             </DockPanel>
-          )}
         </div>
       </div>
 
