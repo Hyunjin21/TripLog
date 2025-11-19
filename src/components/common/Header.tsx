@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import AccountSettingsModal from "@/components/common/AccountSettingsModal";
-import { apiGet, apiPost } from "@/lib/apiClient";
+import { apiPost } from "@/lib/apiClient";
 
 type User = {
   id: number;
@@ -33,6 +33,7 @@ export default function Header() {
   const [user, setUser] = React.useState<User | null>(null);
   const [checkingUser, setCheckingUser] = React.useState(true);
 
+  // 바깥 클릭 시 메뉴 닫기
   React.useEffect(() => {
     function onDown(e: MouseEvent) {
       const t = e.target as Node;
@@ -56,18 +57,56 @@ export default function Header() {
       return;
     }
 
+    // isLoggedIn 쿠키 없으면 비로그인
+    if (typeof document !== "undefined") {
+      const hasLoginHint = document.cookie
+        .split(";")
+        .some((c) => c.trim().startsWith("isLoggedIn=true"));
+
+      if (!hasLoginHint) {
+        setUser(null);
+        setCheckingUser(false);
+        return;
+      }
+    }
+
     let cancelled = false;
     setCheckingUser(true);
 
     (async () => {
       try {
-        const me = await apiGet("/api/user");
-        if (!cancelled) {
-          setUser(me as User);
+        const res = await fetch("/api/user", {
+          method: "GET",
+          cache: "no-store",
+          credentials: "include",
+        });
+
+        if (cancelled) return;
+
+        // 세션 만료 / 비로그인
+        if (res.status === 401) {
+          if (typeof document !== "undefined") {
+            document.cookie = "isLoggedIn=; path=/; max-age=0";
+          }
+          setUser(null);
+          setCheckingUser(false);
+          return;
         }
-      } catch {
+
+        if (!res.ok) {
+          throw new Error(`내 정보를 불러오지 못했어요. (status: ${res.status})`);
+        }
+
+        const data = (await res.json()) as User;
+        setUser(data);
+      } catch (e) {
+        console.error("[Header] /api/user 실패:", e);
+
+        if (typeof document !== "undefined") {
+          document.cookie = "isLoggedIn=; path=/; max-age=0";
+        }
         if (!cancelled) {
-          setUser(null); 
+          setUser(null);
         }
       } finally {
         if (!cancelled) {
@@ -94,24 +133,31 @@ export default function Header() {
   };
 
   // 로그아웃
-    const handleLogout = async () => {
-    // 확인 팝업
+  const handleLogout = async () => {
     const ok = window.confirm("정말 로그아웃 하시겠어요?");
     if (!ok) return;
 
     try {
-      // 로그아웃 (쿠키 제거)
       await apiPost("/api/auth/logout");
     } catch (e: any) {
       console.error(e);
       alert(e?.message || "로그아웃 중 오류가 발생했지만, 다시 로그인해 주세요.");
     } finally {
+      // isLoggedIn 쿠키 제거
+      if (typeof document !== "undefined") {
+        document.cookie = "isLoggedIn=; path=/; max-age=0";
+      }
+
       setUser(null);
       setMenuOpen(false);
-      router.push("/auth/login");
+
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("app-logout"));
+      }
+
+      router.push("/");
     }
   };
-
 
   // 인증 페이지에서는 헤더 숨김
   if (isAuthRoute) {
@@ -205,7 +251,7 @@ export default function Header() {
 
                 <div className="mt-[20px] border-t border-[#959595] pt-[20px]">
                   <button
-                    className="w-full px-[20px] text-right text-[14px] text-[#646464] cursor-pointer"
+                    className="w-full cursor-pointer px-[20px] text-right text-[14px] text-[#646464]"
                     onClick={handleLogout}
                   >
                     로그아웃
