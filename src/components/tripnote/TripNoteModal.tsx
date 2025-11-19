@@ -36,7 +36,7 @@ export default function TripNoteModal({
   if (!open) return null;
 
   // 임시 6장
-  const PLACEHOLDER = Array.from({ length: 6 }, () => "/images/BackgroundImage.png");
+  const PLACEHOLDER = Array.from({ length: 6 }, () => "/images/BackgroundImage.jpg");
   const useImages = PLACEHOLDER;
   const [first, ...rest] = useImages;
 

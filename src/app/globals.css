@@ -151,3 +151,26 @@
   --rdp-selected-color: #ffffff;
   margin: 1em;
 }
+
+/* 공용 커스텀 스크롤바 */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 10px;   /* 세로 스크롤바 두께 */
+  height: 10px;  /* 가로 스크롤바 두께 */
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: #F9F9F9;
+  border-radius: 9999px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background-color: #959595;
+  border-radius: 9999px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-button {
+  width: 0;
+  height: 0;
+  display: none;
+}

@@ -11,7 +11,7 @@ const MOCK = {
   dateText: "2025.11.04",
   summary:
     "2025년 11월 2일, 서울의 역사를 거닐다.\n경복궁의 웅장함부터 국립현대미술관,\n북촌 한옥마을의 정취까지 함께한 하루였습니다.",
-  images: Array.from({ length: 6 }, () => "/images/BackgroundImage.png"),
+  images: Array.from({ length: 6 }, () => "/images/BackgroundImage.jpg"),
 };
 
 export async function generateMetadata({ params }: PageProps) {
@@ -29,7 +29,7 @@ export default async function TripnoteDetailPage({ params }: PageProps) {
       {/* 배경 */}
       <div className="fixed inset-0 -z-10">
         <Image
-          src="/images/BackgroundImage.png"
+          src="/images/BackgroundImage.jpg"
           alt=""
           fill
           priority

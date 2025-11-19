@@ -31,6 +31,10 @@ export default function LoginPage() {
         );
       }
 
+      if (typeof document !== "undefined") {
+        document.cookie = "isLoggedIn=true; path=/; max-age=86400"; // 1일 유지
+      }
+
 
       // 백엔드 HttpOnly 쿠키로 토큰 내려줌
       router.push("/");
