@@ -19,6 +19,7 @@ type LeftDockProps = {
   onSelectPlace?: (p: Place) => void;
   onAIRecommend?: (q: string) => Promise<Place[]>;
   onAskAIFromWishlist?: (items: Place[]) => void;
+  onWishlistChange?: (items: Place[]) => void;
 };
 
 export default function LeftDock({
@@ -29,6 +30,7 @@ export default function LeftDock({
   onSelectPlace,
   onAIRecommend,
   onAskAIFromWishlist,
+  onWishlistChange,    
 }: LeftDockProps) {
 
   const { panels, toggle } = usePanelStore();
@@ -47,9 +49,13 @@ useEffect(() => {
   if (!tid) return;
 
   getWishlistPlaces(tid)
-    .then(setWishlistItems)
+    .then((items) => {
+      setWishlistItems(items);
+      onWishlistChange?.(items);          // 🔥 부모/지도에 동기화
+    })
+    
     .catch((e) => console.error("[wishlist fetch error]", e));
-}, [tripId]);
+}, [tripId, onWishlistChange]);
 
 // 3) 클라이언트에서만 포털 렌더
 useEffect(() => {
@@ -73,34 +79,18 @@ const handleRemoveWishlist = async (place: Place) => {
   }
 
   // 2) 프론트 상태에서 제거 (kakaoPlaceId 기준)
-  setWishlistItems((prev) =>
-    prev.filter(
+  setWishlistItems((prev) => {
+    const next = prev.filter(
       (item) =>
-        item.id !== place.id && // kakaoPlaceId
+        item.id !== place.id &&
         item.wishlistItemId !== place.wishlistItemId
-    )
-  );
+    );
+    onWishlistChange?.(next);         // 🔥 삭제 후 상태도 알려주기
+    return next;
+  });
 };
-// 5) 위시리스트 추가
-// const addToWishlist = async (place: Place) => {
-//   const tid = Number(tripId);
-//   if (!tid) return;
 
-//   try {
-//     await addWishlistPlace(tid, place, {
-//       memo: "",
-//       isAi: false,
-//     });
 
-//     setWishlistItems((prev) => {
-//       if (prev.some((p) => p.id === place.id)) return prev;
-//       return [...prev, place];
-//     });
-//   } catch (e) {
-//     console.error("[wishlist add error]", e);
-//     alert("위시리스트 추가에 실패했어요.");
-//   }
-// };
 
 const addToWishlist = async (place: Place) => {
   const tid = Number(tripId);
@@ -116,7 +106,11 @@ const addToWishlist = async (place: Place) => {
     await addWishlistPlace(tid, place);
 
     // ✅ 2) 성공하면 로컬 상태에 추가
-    setWishlistItems((prev) => [...prev, place]);
+    setWishlistItems((prev) => {
+      const next = [...prev, place];
+      onWishlistChange?.(next);       // 🔥 추가 후 전체 목록 전달
+      return next;
+    });
   } catch (e) {
     console.error("[wishlist add error]", e);
     alert("위시리스트 추가에 실패했어요 🥲");
@@ -265,6 +259,7 @@ const fetchAIRecommend = useCallback(
                 date={date}
                 items={wishlistItems}
                 onRemove={handleRemoveWishlist}
+                onSelectPlace={onSelectPlace}
                 // onAskAI={(places) => {
                 //   // ✅ 토글된 장소들만 여기로 옴
                 //   onAskAIFromWishlist?.(places);
