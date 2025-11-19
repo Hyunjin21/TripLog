@@ -21,6 +21,7 @@ export default function MapShell({ tripId, tripTitle, date }: Props) { // ✅ �
       const { toggle, panels } = usePanelStore();
       const [aiOpen, setAiOpen] = useState(false);
   const [aiCandidates, setAiCandidates] = useState<Place[]>([]);
+  const [wishlistPlaces, setWishlistPlaces] = useState<Place[]>([]);
 
 
       function waitKakaoServices(timeoutMs = 4000): Promise<boolean> {
@@ -121,6 +122,7 @@ export default function MapShell({ tripId, tripTitle, date }: Props) { // ✅ �
         <MapCanvas
           ref={mapRef}
           center={{ lat: 37.4979, lng: 127.0276 }} // 강남역 근처
+          
           level={5}
         />
       </div>
@@ -131,6 +133,7 @@ export default function MapShell({ tripId, tripTitle, date }: Props) { // ✅ �
             date={date}
             onSearchPlaces={onSearchPlaces}   // ★ 검색 → 마커세팅+fit
             onSelectPlace={onSelectPlace}     // ★ 개별 선택 → 이동+마커
+            onWishlistChange={setWishlistPlaces} 
             onAIRecommend={(q) => recommendPlacesAI(tripId, q, 3)}
             onAskAIFromWishlist={handleAskAIFromWishlist}
         />

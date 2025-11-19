@@ -48,6 +48,7 @@ const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(
   const infoRef = useRef<any | null>(null);
   const clustererRef = useRef<any | null>(null);
   const [loaded, setLoaded] = useState(false);
+  
 
   // Kakao SDK 로드
   useEffect(() => {
