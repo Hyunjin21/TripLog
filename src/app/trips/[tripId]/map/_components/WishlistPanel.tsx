@@ -16,7 +16,7 @@ export type Place = {
 type Props = {
   date: string;                 // "2025-12-27"
   items: Place[];               // 위시리스트 전체
-  todayIds?: string[];          // ai 생성하기에 필요한 위시리스트 장소 목록 (백엔드용)
+  todayItems?: Place[];           // ai 생성하기에 필요한 위시리스트 장소 목록 (백엔드용)
   onRemove?: (place: Place) => void;
   onSelectPlace?: (p: Place) => void;  // 지도 포커싱
   onToggleToday?: (id: string, next: boolean) => void;
@@ -29,7 +29,7 @@ type Props = {
 export default function WishlistPanel({
   date,
   items,
-  todayIds,
+  todayItems,
   onRemove,
   onSelectPlace,
   onToggleToday,
@@ -47,18 +47,25 @@ export default function WishlistPanel({
   );
 
   // ✅ 오늘의 일정 탭에 보여줄 데이터는 백엔드에서 온 todayIds 기준
-  const todayOnly = useMemo(() => {
-    if (!todayIds || todayIds.length === 0) return [];
-    const idSet = new Set(todayIds);
-    return items.filter((p) => idSet.has(p.id));
-  }, [items, todayIds]);
+  // const todayOnly = useMemo(() => {
+  //   if (!todayIds || todayIds.length === 0) return [];
+  //   const idSet = new Set(todayIds);
+  //   return items.filter((p) => idSet.has(p.id));
+  // }, [items, todayIds]);
+  // 오늘 탭에 보여줄 데이터: 백엔드에서 온 todayItems
+const todayOnly = useMemo(() => todayItems ?? [], [todayItems]);
+
+const baseCount = items.length;
+const todayCount = todayOnly.length;
+
+// 어떤 탭이냐에 따라 보여줄 리스트 선택
+const visibleItems = tab === "base" ? items : todayOnly;
+
 
   const dateLabel = useMemo(() => date?.replaceAll("-", ".") ?? "", [date]);
 
-  const baseCount = items.length;
-  const todayCount = todayOnly.length;
+  
 
-  const visibleItems = tab === "base" ? items : todayOnly;
 
   function handleFocusPlace(p: Place) {
     setActiveId(p.id);

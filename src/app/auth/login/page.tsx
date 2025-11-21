@@ -1,11 +1,12 @@
-"use client";  // 이 컴포넌트는 브라우저에서 동작하는 클라이언트 컴포넌트임을 선언
+"use client";
 
 import { useState, FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { apiPost } from "@/lib/apiClient";
 
 export default function LoginPage() {
-  const router = useRouter(); // 페이지 이동용 훅
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -17,20 +18,28 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      // 임시 API 호출 (나중에 백엔드 연결)
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, password }),
-      });
+      // 백엔드 로그인 호출
+      const data = await apiPost("/api/auth/login", { email, password });
 
-      if (!res.ok) {
-        throw new Error("이메일 또는 비밀번호가 올바르지 않습니다.");
+      if (!data || typeof data !== "object") {
+        throw new Error("로그인 응답 형식이 올바르지 않습니다.");
       }
 
-      router.push("/"); // 로그인 성공 시 홈으로 이동
+      if ("success" in data && data.success === false) {
+        throw new Error(
+          (data as any).message || "이메일 또는 비밀번호가 올바르지 않습니다."
+        );
+      }
+
+      if (typeof document !== "undefined") {
+        document.cookie = "isLoggedIn=true; path=/; max-age=86400"; // 1일 유지
+      }
+
+
+      // 백엔드 HttpOnly 쿠키로 토큰 내려줌
+      router.push("/");
     } catch (err: any) {
-      setError(err.message);
+      setError(err.message ?? "이메일 또는 비밀번호가 올바르지 않습니다.");
     } finally {
       setLoading(false);
     }
@@ -38,7 +47,7 @@ export default function LoginPage() {
 
   return (
     <section className="p-6">
-      <h1 className="text-xl font-semibold mb-4 text-center">LOGIN</h1>
+      <h1 className="mb-4 text-center text-xl font-semibold">LOGIN</h1>
 
       <hr className="my-7 border-t border-[#959595]" />
 
@@ -67,15 +76,22 @@ export default function LoginPage() {
 
         <div className="flex items-center justify-between text-sm">
           <div className="flex items-center">
-            <input type="checkbox" 
-            id="remember" 
-            className="h-4 w-4 accent-[#008CFF] cursor-pointer" 
+            <input
+              type="checkbox"
+              id="remember"
+              className="h-4 w-4 cursor-pointer accent-[#008CFF]"
             />
-            <label htmlFor="remember" className="text-sm text-[#323232] cursor-pointer px-1">
+            <label
+              htmlFor="remember"
+              className="cursor-pointer px-1 text-sm text-[#323232]"
+            >
               아이디 저장
             </label>
           </div>
-          <Link href="/auth/forgot" className="text-sm text-[#323232] cursor-pointer px-1">
+          <Link
+            href="/auth/forgot"
+            className="cursor-pointer px-1 text-sm text-[#323232]"
+          >
             비밀번호 찾기
           </Link>
         </div>
@@ -91,34 +107,33 @@ export default function LoginPage() {
         </button>
       </form>
 
-      <p className="text-sm text-start mt-4 text-[#646464]">
+      <p className="mt-4 text-start text-sm text-[#646464]">
         아직 계정이 없으신가요?{" "}
         <Link href="/auth/signup" className="text-[#323232] hover:underline">
           회원가입
         </Link>
       </p>
-      <div className="flex items-center mt-13 mb-6">
-        <div className="flex-grow border-t border-[#959595]"></div>
-        <span className="mx-3 text-[#959595] text-sm">SNS 계정으로 로그인</span>
-        <div className="flex-grow border-t border-[#959595]"></div>
+
+      <div className="mb-6 mt-13 flex items-center">
+        <div className="flex-grow border-t border-[#959595]" />
+        <span className="mx-3 text-sm text-[#959595]">SNS 계정으로 로그인</span>
+        <div className="flex-grow border-t border-[#959595]" />
       </div>
 
       <button className="w-full">
         <img
           src="/images/kakao_login.png"
           alt="카카오 로그인"
-          className="w-full max-w-[320px] mx-auto"
+          className="mx-auto w-full max-w-[320px]"
         />
       </button>
       <button className="w-full">
         <img
           src="/images/google_login.svg"
           alt="구글 로그인"
-          className="w-full max-w-[320px] mx-auto"
+          className="mx-auto w-full max-w-[320px]"
         />
       </button>
-
-
     </section>
   );
 }

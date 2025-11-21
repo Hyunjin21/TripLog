@@ -1,3 +1,5 @@
+"use client";
+
 import type { Place } from "@/app/trips/_types/place";
 
 type WishlistApiItem = {
