@@ -2,17 +2,17 @@
 
 import { useMemo, useState } from "react";
 import Image from "next/image";
+import type { Place } from "@/app/trips/_types/place"; 
 
-
-type Place = {
-  id: string;
-  name: string;
-  address?: string;
-  category?: string; // "카페" | "맛집" | "관광지" ...
-  lat?: number;
-  lng?: number;
-  thumbnailUrl?: string;
-};
+// type Place = {
+//   id: string;
+//   name: string;
+//   address?: string;
+//   category?: string; // "카페" | "맛집" | "관광지" ...
+//   lat?: number;
+//   lng?: number;
+//   thumbnailUrl?: string;
+// };
 
 type Props = {
   tripId: string;
@@ -106,33 +106,60 @@ export default function SearchPanel({
     runSearch();
   }
 
+  // async function runAI() {
+  //   if (!aiQ.trim()) return;
+  //   console.log("[AI] runAI:", aiQ);
+  //   setAiLoading(true);
+  //   try {
+  //     const data =
+  //       (await onAIRecommend?.(aiQ)) ??
+  //       [
+  //         { id: "a1", name: `${aiQ} 감성 포토 스팟`, address: "인천 송도", category: "관광지" },
+  //         { id: "a2", name: `${aiQ} 로컬 베이커리`, address: "인천 미추홀", category: "맛집" },
+  //         { id: "a3", name: `${aiQ} 루프탑 카페`, address: "인천 중구", category: "카페" },
+  //         { id: "a4", name: `${aiQ} 석양 명소`, address: "인천 강화", category: "관광지" },
+  //       ];
+  //   const withThumb = await Promise.all(
+  //       data.map(async (p) => {
+  //           const thumbnailUrl = await fetchThumbnail(p.name, p.address);
+  //           return { ...p, thumbnailUrl };
+  //       })
+  //   );
+  //     console.log("[AI] results:", withThumb);
+  //     setAiResults(withThumb);
+  //   } catch (err) {
+  //     console.error("[AI] error:", err);
+  //   } finally {
+  //     setAiLoading(false);
+  //   }
+  // }
   async function runAI() {
-    if (!aiQ.trim()) return;
-    console.log("[AI] runAI:", aiQ);
-    setAiLoading(true);
-    try {
-      const data =
-        (await onAIRecommend?.(aiQ)) ??
-        [
-          { id: "a1", name: `${aiQ} 감성 포토 스팟`, address: "인천 송도", category: "관광지" },
-          { id: "a2", name: `${aiQ} 로컬 베이커리`, address: "인천 미추홀", category: "맛집" },
-          { id: "a3", name: `${aiQ} 루프탑 카페`, address: "인천 중구", category: "카페" },
-          { id: "a4", name: `${aiQ} 석양 명소`, address: "인천 강화", category: "관광지" },
-        ];
-    const withThumb = await Promise.all(
-        data.map(async (p) => {
-            const thumbnailUrl = await fetchThumbnail(p.name, p.address);
-            return { ...p, thumbnailUrl };
-        })
-    );
-      console.log("[AI] results:", withThumb);
-      setAiResults(withThumb);
-    } catch (err) {
-      console.error("[AI] error:", err);
-    } finally {
-      setAiLoading(false);
+  if (!aiQ.trim()) return;
+  console.log("[AI] runAI:", aiQ);
+  setAiLoading(true);
+  try {
+    if (!onAIRecommend) {
+      console.warn("[AI] onAIRecommend prop이 없습니다.");
+      return;
     }
+
+    const data = await onAIRecommend(aiQ);   // ✅ 백엔드에서 온 데이터
+
+    const withThumb = await Promise.all(
+      data.map(async (p) => {
+        const thumbnailUrl = await fetchThumbnail(p.name, p.address);
+        return { ...p, thumbnailUrl };
+      })
+    );
+
+    console.log("[AI] results:", withThumb);
+    setAiResults(withThumb);
+  } catch (err) {
+    console.error("[AI] error:", err);
+  } finally {
+    setAiLoading(false);
   }
+}
 
   function handleAISubmit(e: React.FormEvent) {
     e.preventDefault();
