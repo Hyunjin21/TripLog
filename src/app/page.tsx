@@ -10,7 +10,7 @@ type ApiTrip = {
   tripId: string | number;
   userId: string | number;
   title: string;
-  date: string;      
+  travelDate: string;      
   createdAt: string; 
 };
 
@@ -86,12 +86,19 @@ async function getInitialTrips(
 
     const raw = (await res.json()) as ApiTrip[];
 
-    return raw.map((t) => ({
-      tripId: String(t.tripId),
-      title: t.title,
-      date: t.date.replace(/-/g, "."),
-      cover: "/images/BackgroundImage.jpg",
-    }));
+    return raw.map((t) => {
+      const formattedDate = t.travelDate
+        ? t.travelDate.replace(/-/g, ".")
+        : "";
+
+      return {
+        tripId: String(t.tripId),
+        title: t.title,
+        date: formattedDate,
+        cover: "/images/BackgroundImage.jpg",
+      };
+    });
+
   } catch (e) {
     console.error("[SSR] /api/trips error:", e);
     return [];
