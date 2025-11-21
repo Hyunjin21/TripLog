@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
   const cookie = req.headers.get("cookie") ?? "";
 
   try {
-    const body = await req.json(); // { title, date }
+    const body = await req.json(); // { title, travelDate }
 
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
