@@ -1,3 +1,5 @@
+import { cookies } from "next/headers";
+import { notFound } from "next/navigation";
 import MapShell from "./_components/MapShell";
 
 export default async function TripMapPage({
@@ -5,16 +7,44 @@ export default async function TripMapPage({
 }: {
   params: Promise<{ tripId: string }>;
 }) {
-  const { tripId } = await params; // ✅ 반드시 await
+  const { tripId } = await params;
 
-  // 임시 데이터(실제에선 API에서 가져오세요)
-  const trip = { id: tripId, title: "강남 여행", date: "2025-12-23" };
+  // ⭐ cookies()도 await 해야 함
+  const cookieStore = await cookies();
+  const cookieHeader = cookieStore.toString();
+
+  const res = await fetch(
+    `${process.env.BACKEND_BASE_URL}/api/trips/${tripId}`,
+    {
+      method: "GET",
+      cache: "no-store",
+      headers: {
+        cookie: cookieHeader, // 백엔드로 쿠키 전달
+      },
+    }
+  );
+
+  if (res.status === 404) {
+    notFound();
+  }
+
+  if (!res.ok) {
+    const txt = await res.text();
+    console.error("[TripMapPage] trip fetch failed:", res.status, txt);
+    throw new Error("여행 정보를 불러오지 못했습니다.");
+  }
+
+  const trip = (await res.json()) as {
+    tripId: number;
+    title: string;
+    travelDate: string;   // 🔁 date → travelDate
+  };
 
   return (
     <MapShell
-      tripId={trip.id}
+      tripId={String(trip.tripId)}
       tripTitle={trip.title}
-      date={trip.date}
+      travelDate={trip.travelDate}   // 🔁 prop 이름도 travelDate
     />
   );
 }

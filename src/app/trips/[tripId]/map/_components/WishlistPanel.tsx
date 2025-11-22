@@ -14,10 +14,10 @@ export type Place = {
 };
 
 type Props = {
-  date: string;                 // "2025-12-27"
-  items: Place[];               // 위시리스트 전체
-  todayItems?: Place[];           // ai 생성하기에 필요한 위시리스트 장소 목록 (백엔드용)
-  onRemove?: (place: Place) => void;
+  travelDate: string;             // 🔁 date → travelDate  ("2025-12-27")
+  items: Place[];                 // 위시리스트 전체
+  todayItems?: Place[];           // 오늘 일정에 포함된 장소들 (백엔드용)
+  onRemove?: (place: Place) => void | Promise<void>; // 🔁 Promise도 허용
   onSelectPlace?: (p: Place) => void;  // 지도 포커싱
   onToggleToday?: (id: string, next: boolean) => void;
 
@@ -27,7 +27,7 @@ type Props = {
 };
 
 export default function WishlistPanel({
-  date,
+  travelDate,          // 🔁 date 대신 travelDate
   items,
   todayItems,
   onRemove,
@@ -46,26 +46,20 @@ export default function WishlistPanel({
     [markedTodayIds]
   );
 
-  // ✅ 오늘의 일정 탭에 보여줄 데이터는 백엔드에서 온 todayIds 기준
-  // const todayOnly = useMemo(() => {
-  //   if (!todayIds || todayIds.length === 0) return [];
-  //   const idSet = new Set(todayIds);
-  //   return items.filter((p) => idSet.has(p.id));
-  // }, [items, todayIds]);
   // 오늘 탭에 보여줄 데이터: 백엔드에서 온 todayItems
-const todayOnly = useMemo(() => todayItems ?? [], [todayItems]);
+  const todayOnly = useMemo(() => todayItems ?? [], [todayItems]);
 
-const baseCount = items.length;
-const todayCount = todayOnly.length;
+  const baseCount = items.length;
+  const todayCount = todayOnly.length;
 
-// 어떤 탭이냐에 따라 보여줄 리스트 선택
-const visibleItems = tab === "base" ? items : todayOnly;
+  // 어떤 탭이냐에 따라 보여줄 리스트 선택
+  const visibleItems = tab === "base" ? items : todayOnly;
 
-
-  const dateLabel = useMemo(() => date?.replaceAll("-", ".") ?? "", [date]);
-
-  
-
+  // 🔁 dateLabel도 travelDate 기준으로
+  const dateLabel = useMemo(
+    () => travelDate?.replaceAll("-", ".") ?? "",
+    [travelDate]
+  );
 
   function handleFocusPlace(p: Place) {
     setActiveId(p.id);
@@ -120,7 +114,7 @@ const visibleItems = tab === "base" ? items : todayOnly;
         </div>
       </div>
 
-      {/* 리스트: 하단 버튼과 겹치지 않도록 pb-24 확보 */}
+      {/* 리스트 */}
       <div className="flex-1 overflow-y-auto px-4 pb-24">
         {visibleItems.length === 0 ? (
           <p className="text-sm text-gray-400 py-2">
@@ -192,7 +186,7 @@ const visibleItems = tab === "base" ? items : todayOnly;
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          toggleToday(p.id); // ✅ 이제 진짜로 "토글만" 함
+                          toggleToday(p.id);
                         }}
                         className={[
                           "rounded-[8px] border px-2 py-1 text-[11px]",
@@ -211,7 +205,7 @@ const visibleItems = tab === "base" ? items : todayOnly;
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            onRemove(p);   // <-- Place 전체 전달!
+                            onRemove(p);
                           }}
                           className="rounded-[8px] border px-2 py-1 text-[11px] text-red-500 hover:bg-red-50 border-red-200"
                           aria-label="위시리스트에서 삭제"
@@ -220,7 +214,6 @@ const visibleItems = tab === "base" ? items : todayOnly;
                           삭제
                         </button>
                       )}
-
                     </div>
                   </div>
                 </li>
@@ -233,29 +226,18 @@ const visibleItems = tab === "base" ? items : todayOnly;
       {/* 하단 고정 CTA */}
       <div className="sticky bottom-0 left-0 right-0 px-4 py-3 pb-[calc(env(safe-area-inset-bottom)+40px)]">
         {tab === "base" ? (
-        //   <button
-        //     // 🔥 지금은 그냥 전체 items 혹은 markedTodayIds 써도 됨. 일단 전체로 두자.
-        //     onClick={() => onAskAI?.(items)}
-        //     disabled={baseCount === 0}
-        //     className="w-full h-10 rounded-[10px] bg-[#008CFF] text-white text-sm font-medium
-        //                disabled:opacity-50 disabled:cursor-not-allowed
-        //                hover:bg-[#008CFF]/90 focus:outline-none focus:ring-2 focus:ring-[#008CFF]/40"
-        //   >
-        //     AI 여행 플래너에게 도움받기
-        //   </button>
-        <button
+          <button
             onClick={() => {
-            // 🔹 markedTodayIds 기준으로 후보만 뽑기
-            const selected = items.filter((p) => markedSet.has(p.id));
-            onAskAI?.(selected);
+              const selected = items.filter((p) => markedSet.has(p.id));
+              onAskAI?.(selected);
             }}
             disabled={baseCount === 0 || markedTodayIds.length === 0}
             className="w-full h-10 rounded-[10px] bg-[#008CFF] text-white text-sm font-medium
                     disabled:opacity-50 disabled:cursor-not-allowed
                     hover:bg-[#008CFF]/90 focus:outline-none focus:ring-2 focus:ring-[#008CFF]/40"
-        >
+          >
             AI 여행 플래너에게 도움받기
-        </button>
+          </button>
         ) : (
           <button
             onClick={() => onCreateTodayNote?.(todayOnly)}
