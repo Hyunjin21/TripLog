@@ -5,12 +5,39 @@
 // import ChatbotPanel from "./ChatbotPanel";
 // import type { Place } from "@/app/trips/_types/place";
 
-// type RightDockProps = {
-//   tripId: string;
-//   candidates: Place[];
+// /** ChatbotPanel / MapShell과 공유하는 AI 일정 타입 */
+// type AIScheduleItem = {
+//   visitOrder: number;
+//   wishlistId?: number;
+//   placeName: string;
+//   lat: number;
+//   lng: number;
+//   arrivalTime?: string;
+//   durationMinutes?: number;
+//   aiComment?: string;
 // };
 
-// export default function RightDock({ tripId, candidates }: RightDockProps) {
+// type RightDockProps = {
+//   tripId: string;
+//   date: string;
+//   candidates: Place[];
+
+//   /** 오늘 일정 (지금은 RightDock에서 직접 안 쓰지만, 상위(MapShell)와 타입 맞추기용) */
+//   todayItems: Place[];
+//   onTodayItemsChange: (items: Place[]) => void;
+
+//   /** 🔥 ChatbotPanel이 SSE로 받은 일정 JSON을 올려줄 콜백 */
+//   onScheduleFromAI: (items: AIScheduleItem[]) => void;
+// };
+
+// export default function RightDock({
+//   tripId,
+//   date,
+//   candidates,
+//   todayItems,
+//   onTodayItemsChange,
+//   onScheduleFromAI,
+// }: RightDockProps) {
 //   const { panels, toggle } = usePanelStore();
 
 //   return (
@@ -25,11 +52,11 @@
 //       <ChatbotPanel
 //         tripId={tripId}
 //         candidates={candidates}
+//         onScheduleFromAI={onScheduleFromAI}
 //       />
 //     </DockPanel>
 //   );
 // }
-
 
 "use client";
 
@@ -52,7 +79,7 @@ type AIScheduleItem = {
 
 type RightDockProps = {
   tripId: string;
-  date: string;
+  travelDate: string;           // 🔁 date → travelDate
   candidates: Place[];
 
   /** 오늘 일정 (지금은 RightDock에서 직접 안 쓰지만, 상위(MapShell)와 타입 맞추기용) */
@@ -65,7 +92,7 @@ type RightDockProps = {
 
 export default function RightDock({
   tripId,
-  date,
+  travelDate,                  // 🔁 여기서도 이름만 변경 (현재는 미사용)
   candidates,
   todayItems,
   onTodayItemsChange,
