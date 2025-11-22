@@ -16,7 +16,7 @@ import type { Place } from "@/app/trips/_types/place";
 type LeftDockProps = {
   tripId: string;
   tripTitle: string;
-  travelDate: string;   // 🔁 date → travelDate
+  travelDate: string; // 🔁 date → travelDate
 
   /** 오늘의 일정에 이미 포함된 장소들 (부모가 내려줌) */
   todayItems?: Place[];
@@ -35,7 +35,7 @@ type LeftDockProps = {
 export default function LeftDock({
   tripId,
   tripTitle,
-  travelDate,          // 🔁 date 대신 travelDate
+  travelDate,
   todayItems = [],
   onSearchPlaces,
   onSelectPlace,
@@ -60,11 +60,15 @@ export default function LeftDock({
 
     getWishlistPlaces(tid)
       .then((items) => {
-        setWishlistItems(items);
-        onWishlistChange?.(items);
+        setWishlistItems(items); // 부모 알림은 아래 useEffect에서 한 번에 처리
       })
       .catch((e) => console.error("[wishlist fetch error]", e));
-  }, [tripId, onWishlistChange]);
+  }, [tripId]);
+
+  // ✅ 위시리스트가 바뀔 때마다 부모(MapShell)에 한 번만 알려주기
+  useEffect(() => {
+    onWishlistChange?.(wishlistItems);
+  }, [wishlistItems, onWishlistChange]);
 
   // ✅ 클라이언트에서만 포털 렌더
   useEffect(() => {
@@ -85,8 +89,7 @@ export default function LeftDock({
       await deleteWishlistItem(tid, place.wishlistItemId);
 
       const fresh = await getWishlistPlaces(tid);
-      setWishlistItems(fresh);
-      onWishlistChange?.(fresh);
+      setWishlistItems(fresh); // 부모 동기화는 useEffect가 처리
     } catch (e) {
       console.error("[wishlist delete failed]", e);
       alert("위시리스트 삭제에 실패했어요 😢");
@@ -94,29 +97,51 @@ export default function LeftDock({
   };
 
   // ✅ 위시리스트 추가
+  // const addToWishlist = async (place: Place) => {
+  //   const tid = Number(tripId);
+  //   if (!tid) return;
+
+  //   const alreadyExists = wishlistItems.some((p) => p.id === place.id);
+  //   if (alreadyExists) {
+  //     alert("이미 위시리스트에 추가된 장소예요 😊");
+  //     return;
+  //   }
+
+  //   try {
+  //     await addWishlistPlace(tid, place);
+
+  //     setWishlistItems((prev) => {
+  //       const next = [...prev, place];
+  //       return next; // 부모 동기화는 useEffect가 처리
+  //     });
+  //   } catch (e) {
+  //     console.error("[wishlist add error]", e);
+  //     alert("위시리스트 추가에 실패했어요 🥲");
+  //   }
+  // };
+
   const addToWishlist = async (place: Place) => {
-    const tid = Number(tripId);
-    if (!tid) return;
+  const tid = Number(tripId);
+  if (!tid) return;
 
-    const alreadyExists = wishlistItems.some((p) => p.id === place.id);
-    if (alreadyExists) {
-      alert("이미 위시리스트에 추가된 장소예요 😊");
-      return;
-    }
+  const alreadyExists = wishlistItems.some((p) => p.id === place.id);
+  if (alreadyExists) {
+    alert("이미 위시리스트에 추가된 장소예요 😊");
+    return;
+  }
 
-    try {
-      await addWishlistPlace(tid, place);
+  try {
+    await addWishlistPlace(tid, place);
 
-      setWishlistItems((prev) => {
-        const next = [...prev, place];
-        onWishlistChange?.(next);
-        return next;
-      });
-    } catch (e) {
-      console.error("[wishlist add error]", e);
-      alert("위시리스트 추가에 실패했어요 🥲");
-    }
-  };
+    // ✅ 추가 후에는 항상 백엔드 기준으로 새로 가져와서
+    //    wishlistItemId까지 포함된 최신 목록으로 덮어쓰기
+    const fresh = await getWishlistPlaces(tid);
+    setWishlistItems(fresh);
+  } catch (e) {
+    console.error("[wishlist add error]", e);
+    alert("위시리스트 추가에 실패했어요 🥲");
+  }
+};
 
   // 🔍 검색
   const abortRef = useRef<AbortController | null>(null);
@@ -175,7 +200,7 @@ export default function LeftDock({
         body: JSON.stringify({
           location,
           count: 6,
-          // ❗ travelDate를 백엔드에서 요구하면 여기 추가:
+          // travelDate 필요하면 여기서 추가 가능
           // travelDate,
         }),
       });
@@ -262,7 +287,7 @@ export default function LeftDock({
             <SearchPanel
               tripId={tripId}
               tripTitle={tripTitle}
-              travelDate={travelDate}      // 🔁 date → travelDate
+              travelDate={travelDate}
               onSearchPlaces={handleSearch}
               onAIRecommend={handleAIRecommend}
               onSelectPlace={onSelectPlace}
@@ -279,13 +304,12 @@ export default function LeftDock({
             embedded
           >
             <WishlistPanel
-              travelDate={travelDate}       // 🔁 date → travelDate
+              travelDate={travelDate}
               items={wishlistItems}
               todayItems={todayItems}
               onRemove={handleRemoveWishlist}
               onSelectPlace={onSelectPlace}
               onAskAI={(places) => {
-                // ✅ 선택된 장소들을 부모(MapShell)로 올려보냄
                 onAskAIFromWishlist?.(places);
               }}
             />

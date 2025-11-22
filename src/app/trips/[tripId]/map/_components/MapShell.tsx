@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, useEffect } from "react";
 import LeftDock from "./LeftDock";
 import RightDock from "./RightDock";
 import MapCanvas, { MapHandle } from "./MapCanvas";
@@ -25,13 +25,35 @@ type AIScheduleItem = {
   aiComment?: string;
 };
 
-export default function MapShell({ tripId, tripTitle, travelDate }: Props) {  // 🔁
+export default function MapShell({ tripId, tripTitle, travelDate }: Props) {
   const mapRef = useRef<MapHandle | null>(null);
   const { toggle, panels } = usePanelStore();
 
   const [aiCandidates, setAiCandidates] = useState<Place[]>([]);
   const [wishlistPlaces, setWishlistPlaces] = useState<Place[]>([]);
   const [todayItems, setTodayItems] = useState<Place[]>([]);
+
+  // ✅ 위시리스트 상태가 바뀔 때마다 초록 마커로 반영
+  useEffect(() => {
+    if (!mapRef.current) return;
+
+    const points = wishlistPlaces
+      .filter((p) => p.lat && p.lng)
+      .map((p) => ({
+        lat: p.lat as number,
+        lng: p.lng as number,
+        title: p.name,
+      }));
+
+    // 위시리스트가 없으면 그냥 다 지우기만
+    if (!points.length) {
+      mapRef.current.clearWishlistMarkers?.();
+      return;
+    }
+
+    // 🔥 초록색 위시리스트 마커들 한 번에 세팅
+    mapRef.current.setWishlistMarkers(points, false); // fitBounds는 false (원하면 true로 바꿔도 됨)
+  }, [wishlistPlaces]);
 
   function waitKakaoServices(timeoutMs = 4000): Promise<boolean> {
     return new Promise((resolve) => {
@@ -77,7 +99,7 @@ export default function MapShell({ tripId, tripTitle, travelDate }: Props) {  //
       );
     });
 
-    // 지도에 마커 반영
+    // 지도에 (파란) 검색 마커 반영
     if (results.length > 0 && mapRef.current) {
       mapRef.current.clearMarkers();
       results.forEach((p) => {
@@ -100,7 +122,7 @@ export default function MapShell({ tripId, tripTitle, travelDate }: Props) {  //
     return results;
   }
 
-  // ② 리스트에서 선택 시 지도 이동
+  // ② 리스트에서 선택 시 지도 이동 (파란 마커 + 포커싱)
   function onSelectPlace(p: Place) {
     if (!p.lat || !p.lng || !mapRef.current) return;
     mapRef.current.setCenter({ lat: p.lat, lng: p.lng }, 4);
@@ -136,6 +158,8 @@ export default function MapShell({ tripId, tripTitle, travelDate }: Props) {  //
 
     if (!points.length) return;
 
+    // 🔵 AI 일정은 "검색 마커 세트" 위에 그리도록 유지
+    // (위시리스트 초록 마커는 따로 관리되니까 그대로 남아있음)
     mapRef.current.clearMarkers();
     mapRef.current.setMarkers(points, true); // bounds fit
   }
@@ -153,7 +177,7 @@ export default function MapShell({ tripId, tripTitle, travelDate }: Props) {  //
       <LeftDock
         tripId={tripId}
         tripTitle={tripTitle}
-        travelDate={travelDate}                       // 🔁 date → travelDate
+        travelDate={travelDate}
         onSearchPlaces={onSearchPlaces}
         onSelectPlace={onSelectPlace}
         onWishlistChange={setWishlistPlaces}
@@ -163,7 +187,7 @@ export default function MapShell({ tripId, tripTitle, travelDate }: Props) {  //
 
       <RightDock
         tripId={tripId}
-        travelDate={travelDate}                       // 🔁 date → travelDate
+        travelDate={travelDate}
         candidates={aiCandidates}
         todayItems={todayItems}
         onTodayItemsChange={setTodayItems}
