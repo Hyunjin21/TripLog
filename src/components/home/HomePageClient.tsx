@@ -21,7 +21,7 @@ type ApiTrip = {
   tripId: string | number;
   userId: string | number;
   title: string;
-  date: string;
+  travelDate: string;
   createdAt: string;
 };
 
@@ -65,12 +65,19 @@ export default function HomePageClient({
 
       const raw = (await apiGet("/api/trips")) as ApiTrip[];
 
-      const mapped: Trip[] = raw.map((t) => ({
-        tripId: String(t.tripId),
-        title: t.title,
-        date: t.date.replace(/-/g, "."),
-        cover: "/images/BackgroundImage.jpg",
-      }));
+      const mapped: Trip[] = raw.map((t) => {
+        const formattedDate = t.travelDate
+          ? t.travelDate.replace(/-/g, ".")
+          : "";
+
+        return {
+          tripId: String(t.tripId),
+          title: t.title,
+          date: formattedDate,
+          cover: "/images/BackgroundImage.jpg",
+        };
+      });
+
 
       setTrips(mapped);
     } catch (e: any) {
@@ -112,7 +119,7 @@ export default function HomePageClient({
       const apiDate = `${yyyy}-${mm}-${dd}`;
 
       try {
-        await apiPost("/api/trips", { title, date: apiDate });
+        await apiPost("/api/trips", { title, travelDate: apiDate });
         await fetchTrips();
       } catch (e: any) {
         console.error("[HomePageClient] POST /api/trips error:", e);
