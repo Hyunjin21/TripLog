@@ -17,6 +17,9 @@ type Props = {
   ownerNickname?: string;
 };
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.triplog.shop";
+
 function formatDateLabel(dateStr?: string) {
   if (!dateStr) return "";
   const [y, m, d] = dateStr.split("-");
@@ -116,16 +119,10 @@ export default function KakaoShareButton({
       const backendUrl: string | undefined = data.url;
 
       // 실제 공유 URL 만들기
-      const origin =
-        typeof window !== "undefined"
-          ? window.location.origin
-          : process.env.NEXT_PUBLIC_SITE_URL ??
-            "https://www.triplog.shop";
-
       const shareUrl =
         backendUrl && backendUrl.startsWith("http")
           ? backendUrl
-          : `${origin}/public/share/${shareToken}`;
+          : `${SITE_URL}/public/share/${shareToken}`;
 
       // 카카오 메시지 payload 구성
       const dateLabel = formatDateLabel(travelDate);
@@ -145,7 +142,7 @@ export default function KakaoShareButton({
 
       // 대표 이미지 (없으면 기본 이미지)
       const imageUrl =
-        coverImageUrl ?? `${origin}/images/BackgroundImage.jpg`;
+        coverImageUrl ?? `${SITE_URL}/images/BackgroundImage.jpg`;
 
       // 카카오톡 공유 호출
       window.Kakao.Share.sendDefault({
