@@ -28,9 +28,8 @@ type PublicSharePhotosResponse = {
   photos: PublicSharePhoto[];
 };
 
-type PageProps = {
-  params: { shareToken: string };
-};
+type Params = { shareToken: string };
+type PageProps = { params: Promise<Params> };
 
 const API_BASE_URL = process.env.BACKEND_BASE_URL;
 const SITE_URL =
@@ -100,7 +99,9 @@ async function fetchSharePhotos(
 export async function generateMetadata(
   { params }: PageProps,
 ): Promise<Metadata> {
-  const meta = await fetchShareMeta(params.shareToken);
+  const { shareToken } = await params;
+
+  const meta = await fetchShareMeta(shareToken);
 
   // 유효하지 않은 토큰이거나 에러일 경우 기본 메타
   if (!meta) {
@@ -135,7 +136,7 @@ export async function generateMetadata(
   const datePrefix = dateText ? `${dateText} · ` : "";
   const description = `${datePrefix}${shortDescription}`;
 
-  const url = `${SITE_URL}/public/share/${params.shareToken}`;
+  const url = `${SITE_URL}/public/share/${shareToken}`;
 
   return {
     title: pageTitle,
@@ -158,9 +159,11 @@ export async function generateMetadata(
 
 // 공유된 트립노트 상세페이지 SSR
 export default async function PublicSharePage({ params }: PageProps) {
+  const { shareToken } = await params;
+
   const [meta, photosRes] = await Promise.all([
-    fetchShareMeta(params.shareToken),
-    fetchSharePhotos(params.shareToken),
+    fetchShareMeta(shareToken),
+    fetchSharePhotos(shareToken),
   ]);
 
   if (!meta) {
@@ -275,7 +278,6 @@ export default async function PublicSharePage({ params }: PageProps) {
               </div>
             </div>
           )}
-
 
           {/* 본문 영역 */}
           <div className="mb-[20px] flex-1 overflow-y-auto pr-2">
