@@ -22,9 +22,10 @@ export default function TripNoteCard({
 }: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [imageError, setImageError] = useState(false);
 
   const imageSrc =
-    coverUrl && coverUrl.trim() !== ""
+    !imageError && coverUrl && coverUrl.trim() !== ""
       ? coverUrl
       : "/images/BackgroundImage.jpg";
 
@@ -102,6 +103,7 @@ export default function TripNoteCard({
             fill
             className="object-cover transition-transform duration-300 hover:scale-105"
             sizes="(min-width: 1024px) 360px, 100vw"
+            onError={() => setImageError(true)}
           />
         </div>
 
