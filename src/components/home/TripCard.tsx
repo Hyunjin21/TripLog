@@ -26,7 +26,7 @@ export default function TripCard({ tripId, title, date, cover, onDelete }: Props
       {/* 배경 이미지 */}
       <img
         src={cover}
-        alt=""
+        alt="기본 배경 이미지"
         className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.05]"
       />
 
