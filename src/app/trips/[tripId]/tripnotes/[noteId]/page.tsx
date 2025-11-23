@@ -2,6 +2,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import KakaoShareButton from "@/components/tripnote/KakaoShareButton";
+
 
 // 타입 정의 
 type Params = { tripId: string; noteId: string };
@@ -386,19 +388,15 @@ export default async function TripnoteDetailPage({ params }: PageProps) {
 
           {/* 공유 버튼 */}
           <div className="mt-auto flex justify-end">
-            <button
-              type="button"
-              className="flex cursor-pointer items-center gap-[6px]"
-              // TODO: onClick={() => kakaoShare(tripId, noteId)}
-            >
-              <Image
-                src="/icons/ShareIcon.svg"
-                alt="공유하기"
-                width={20}
-                height={20}
+            {detail && (
+              <KakaoShareButton
+                noteId={detail.tripnote.noteId}
+                tripTitle={title}
+                travelDate={travelDate}
+                coverImageUrl={first}          
+                ownerNickname={me.nickname}   
               />
-              <span className="text-[14px] font-medium">공유하기</span>
-            </button>
+            )}
           </div>
         </div>
       </div>
