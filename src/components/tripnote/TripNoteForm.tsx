@@ -27,9 +27,13 @@ export default function TripNoteForm({
   const [previews, setPreviews] = React.useState<string[]>([]);
   const fileRef = React.useRef<HTMLInputElement>(null);
 
-  // 사진 추가하기 영역 클릭
+  const maxCount = 9;
+  const maxReached = previews.length >= maxCount;
+
+  // 사진 추가하기 버튼, 영역 클릭
   const handlePick = () => {
     if (generating) return;
+    if (maxReached) return; // 9장 이상이면 동작 안 함
     fileRef.current?.click();
   };
 
@@ -52,7 +56,7 @@ export default function TripNoteForm({
     const prevPreviews = previews;
 
     // 최대 9장 제한
-    const available = Math.max(0, 9 - prevFiles.length);
+    const available = Math.max(0, maxCount - prevFiles.length);
     if (available <= 0) return;
 
     const filesToAdd = incoming.slice(0, available);
@@ -62,7 +66,7 @@ export default function TripNoteForm({
       "[TripNoteForm] prevFiles.length =",
       prevFiles.length,
       "filesToAdd.length =",
-      filesToAdd.length
+      filesToAdd.length,
     );
 
     const newPreviews = await Promise.all(filesToAdd.map(toDataURL));
@@ -74,7 +78,7 @@ export default function TripNoteForm({
       "[TripNoteForm] nextFiles.length =",
       nextFiles.length,
       "nextPreviews.length =",
-      nextPreviews.length
+      nextPreviews.length,
     );
 
     setFiles(nextFiles);
@@ -83,7 +87,7 @@ export default function TripNoteForm({
 
   // 같은 사진 다시 선택할 수 있도록 value 비우기
   const handleInputChange = async (
-    e: React.ChangeEvent<HTMLInputElement>
+    e: React.ChangeEvent<HTMLInputElement>,
   ) => {
     await handleFiles(e.target.files);
     e.target.value = "";
@@ -176,21 +180,37 @@ export default function TripNoteForm({
 
         {/* RIGHT: 사진 추가하기 영역 */}
         <div className="w-full lg:w-[710px] mt-[40px] lg:mt-0 lg:ml-[40px]">
-          <p className="font-bold text-[22px] pb-[20px]">사진 추가하기</p>
+          {/* 제목 + 우측 상단 버튼 라인 */}
+          <div className="mb-[12px] flex items-center justify-between">
+            <p className="font-bold text-[22px]">사진 추가하기</p>
+            <button
+              type="button"
+              onClick={handlePick}
+              disabled={generating || maxReached}
+              className="h-[32px] rounded-[8px] border border-[#646464] px-3 text-[14px] text-[#323232] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+            >
+              {maxReached
+                ? `최대 ${maxCount}장까지 업로드 가능`
+                : "사진 선택"}
+            </button>
+          </div>
 
+          {/* 사진 영역 */}
           <div
-            role="button"
-            tabIndex={0}
-            onClick={handlePick}
-            onKeyDown={(e) =>
-              (e.key === "Enter" || e.key === " ") && handlePick()
-            }
-            className="w-full h-[360px] lg:h-[520px] rounded-[10px] border border-dashed border-[#646464] p-[20px] overflow-y-auto cursor-pointer"
+            role={previews.length === 0 ? "button" : undefined}
+            tabIndex={previews.length === 0 ? 0 : -1}
+            // 사진이 없을 때만 큰 박스 클릭으로 파일 선택 가능
+            onClick={previews.length === 0 ? handlePick : undefined}
+            onKeyDown={(e) => {
+              if (previews.length > 0) return;
+              if (e.key === "Enter" || e.key === " ") handlePick();
+            }}
+            className="w-full h-[360px] lg:h-[520px] rounded-[10px] border border-dashed border-[#646464] p-[20px] overflow-y-auto"
           >
             {previews.length === 0 ? (
               <div className="flex h-full items-center justify-center">
                 <p className="text-[18px] text-[#959595]">
-                  사진을 추가해주세요. (최대 9장)
+                  사진을 추가해주세요. (최대 {maxCount}장)
                 </p>
               </div>
             ) : (
@@ -230,7 +250,8 @@ export default function TripNoteForm({
               </div>
             )}
           </div>
-          {/* 실제 파일 선택 */}
+
+          {/* 실제 파일 선택 input */}
           <input
             ref={fileRef}
             type="file"

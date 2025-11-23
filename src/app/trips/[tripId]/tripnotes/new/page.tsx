@@ -37,13 +37,69 @@ function formatDateLabel(dateStr?: string) {
   return `${y}.${m}.${d}`;
 }
 
+function loadImage(file: File): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = reader.result as string;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+// 이미지 리사이즈
+async function compressImage(
+  file: File,
+  maxWidth = 1600,
+  maxHeight = 1600,
+  quality = 0.8
+): Promise<File> {
+  const img = await loadImage(file);
+
+  const ratio = Math.min(
+    maxWidth / img.width,
+    maxHeight / img.height,
+    1 // 원본이 더 작으면 그대로
+  );
+
+  const targetWidth = Math.round(img.width * ratio);
+  const targetHeight = Math.round(img.height * ratio);
+
+  const canvas = document.createElement("canvas");
+  canvas.width = targetWidth;
+  canvas.height = targetHeight;
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("canvas context를 가져올 수 없습니다.");
+
+  ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+
+  const blob: Blob | null = await new Promise((resolve) =>
+    canvas.toBlob(
+      (b) => resolve(b),
+      "image/jpeg",
+      quality
+    )
+  );
+
+  if (!blob) throw new Error("이미지 압축에 실패했습니다.");
+
+  return new File([blob], file.name.replace(/\.\w+$/, ".jpg"), {
+    type: "image/jpeg",
+  });
+}
+
 // 오늘의 트립노트 생성페이지
 export default function TripnoteNewPage() {
   const params = useParams<{ tripId: string }>();
   const tripId = params.tripId;
 
   const searchParams = useSearchParams();
-  const dateParam = searchParams.get("date") ?? undefined; // URL 쿼리 키는 그대로 사용해도 됨
+  const dateParam = searchParams.get("date") ?? undefined; 
 
   const [open, setOpen] = React.useState(false);
   const [modalImages, setModalImages] = React.useState<string[]>([]);
@@ -148,12 +204,12 @@ export default function TripnoteNewPage() {
         console.log("[handleGenerate] files.length =", files.length);
         console.log(
           "[handleGenerate] files =",
-          files.map((f) => `${f.name} (${f.size}, ${f.lastModified})`),
+          files.map((f) => `${f.name} (${f.size}, ${f.lastModified})`)
         );
 
         // 트립노트 초안 생성
         const draft = await apiPost(
-          `/api/trip-notes/draft?tripId=${Number(tripId)}`,
+          `/api/trip-notes/draft?tripId=${Number(tripId)}`
         );
         console.log("[handleGenerate] draft response =", draft);
 
@@ -170,10 +226,11 @@ export default function TripnoteNewPage() {
         // 사진 업로드
         let imageUrls: string[] = [];
 
+        // 중복 제거 + 최대 9장 제한
         const uniqueFiles = Array.from(
           new Map(
-            files.map((f) => [`${f.name}-${f.size}-${f.lastModified}`, f]),
-          ).values(),
+            files.map((f) => [`${f.name}-${f.size}-${f.lastModified}`, f])
+          ).values()
         );
         const limitedFiles = uniqueFiles.slice(0, 9);
 
@@ -181,13 +238,23 @@ export default function TripnoteNewPage() {
           "[handleGenerate] uniqueFiles.length =",
           uniqueFiles.length,
           "limitedFiles.length =",
-          limitedFiles.length,
+          limitedFiles.length
         );
 
         if (limitedFiles.length > 0) {
+          // 클라이언트 이미지 압축
+          const compressedFiles = await Promise.all(
+            limitedFiles.map((file) => compressImage(file, 1600, 1600, 0.8))
+          );
+
           const formData = new FormData();
-          limitedFiles.forEach((file, idx) => {
-            console.log("[handleGenerate] append file", idx, file.name);
+          compressedFiles.forEach((file, idx) => {
+            console.log(
+              "[handleGenerate] append compressed file",
+              idx,
+              file.name,
+              file.size
+            );
             formData.append("files", file);
           });
 
@@ -197,7 +264,7 @@ export default function TripnoteNewPage() {
               method: "POST",
               body: formData,
               credentials: "include",
-            },
+            }
           );
 
           if (!uploadRes.ok) {
@@ -224,16 +291,16 @@ export default function TripnoteNewPage() {
           if (!photos) {
             console.warn(
               "[handleGenerate] uploadData.photos 가 없습니다.",
-              uploadData,
+              uploadData
             );
           } else {
             console.log(
               "[handleGenerate] photos.length =",
-              photos.length,
+              photos.length
             );
             console.log(
               "[handleGenerate] photoIds =",
-              photos.map((p) => p.photoId),
+              photos.map((p) => p.photoId)
             );
 
             const flattenedUrls = photos
@@ -251,20 +318,20 @@ export default function TripnoteNewPage() {
 
             console.log(
               "[handleGenerate] flattened urls =",
-              flattenedUrls,
+              flattenedUrls
             );
 
             imageUrls = Array.from(new Set(flattenedUrls));
             console.log(
               "[handleGenerate] deduped imageUrls =",
-              imageUrls,
+              imageUrls
             );
           }
         }
 
         // AI 본문 생성 요청
         const ai = await apiPost(
-          `/api/trip-notes/${noteId}/ai?noteId=${noteId}`,
+          `/api/trip-notes/${noteId}/ai?noteId=${noteId}`
         );
         console.log("[handleGenerate] ai response =", ai);
 
@@ -281,7 +348,7 @@ export default function TripnoteNewPage() {
 
         setModalTitle(title);
         setModalDateText(
-          travelDate ? formatDateLabel(travelDate) : "",
+          travelDate ? formatDateLabel(travelDate) : ""
         );
         setModalContent(content);
         setModalImages(imageUrls);
@@ -297,7 +364,7 @@ export default function TripnoteNewPage() {
         setGenerating(false);
       }
     },
-    [tripId, tripDate],
+    [tripId, tripDate]
   );
 
   return (
