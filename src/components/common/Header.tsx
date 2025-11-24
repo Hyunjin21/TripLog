@@ -267,6 +267,12 @@ export default function Header() {
       <AccountSettingsModal
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
+        currentNickname={user?.nickname}
+        onNicknameUpdated={(newNickname) => {
+          setUser((prev) =>
+            prev ? { ...prev, nickname: newNickname } : prev
+          );
+        }}
       />
     </>
   );

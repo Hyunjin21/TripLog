@@ -40,6 +40,32 @@ export default function HomePageClient({
 
   const [me, setMe] = React.useState<Me | null>(initialMe);
 
+  // 닉네임 변경 반영
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const handler = (e: Event) => {
+      const evt = e as CustomEvent<{ nickname?: string }>;
+      const nextNickname = evt.detail?.nickname;
+      if (!nextNickname) return;
+
+      setMe((prev) => (prev ? { ...prev, nickname: nextNickname } : prev));
+    };
+
+    window.addEventListener(
+      "app-user-nickname-changed",
+      handler as EventListener
+    );
+
+    return () => {
+      window.removeEventListener(
+        "app-user-nickname-changed",
+        handler as EventListener
+      );
+    };
+  }, []);
+
+
   // 로그아웃 즉시 초기화
   React.useEffect(() => {
     function handleAppLogout() {
