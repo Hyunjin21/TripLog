@@ -5,12 +5,30 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { apiPost } from "@/lib/apiClient";
 
+
+
+const KAKAO_AUTH_URL = (() => {
+  const clientId = process.env.NEXT_PUBLIC_KAKAO_REST_API_KEY;
+  const redirectUri = process.env.NEXT_PUBLIC_KAKAO_REDIRECT_URI;
+
+  const params = new URLSearchParams({
+    response_type: "code",
+    client_id: clientId ?? "",
+    redirect_uri: redirectUri ?? "",
+    scope: "profile_nickname,account_email", // 🔹 이 줄 추가!
+  });
+
+  return `https://kauth.kakao.com/oauth/authorize?${params.toString()}`;
+})();
+
+
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -44,6 +62,10 @@ export default function LoginPage() {
       setLoading(false);
     }
   }
+  const handleKakaoLogin = () => {
+  window.location.href = KAKAO_AUTH_URL;
+};
+
 
   return (
     <section className="p-6">
@@ -120,7 +142,7 @@ export default function LoginPage() {
         <div className="flex-grow border-t border-[#959595]" />
       </div>
 
-      <button className="w-full">
+      <button type="button" className="w-full" onClick={handleKakaoLogin}>
         <img
           src="/images/kakao_login.png"
           alt="카카오 로그인"
