@@ -24,6 +24,7 @@ export default function Header() {
     pathname?.startsWith("/auth/login") ||
     pathname?.startsWith("/auth/signup") ||
     pathname?.startsWith("/auth/forgot") ||
+    pathname?.startsWith("/auth/verify-email") ||
     pathname?.startsWith("/password/reset");
 
   const isMapRoute = /^\/trips\/[^/]+\/map$/.test(pathname ?? "");
