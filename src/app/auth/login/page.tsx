@@ -5,6 +5,16 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { apiPost } from "@/lib/apiClient";
 
+// 에러 코드 → 한글 메시지 매핑
+const LOGIN_ERROR_MESSAGES: Record<string, string> = {
+  INVALID_PASSWORD: "비밀번호가 올바르지 않습니다.",
+  USER_NOT_FOUND: "가입되지 않은 이메일입니다.",
+  EMAIL_NOT_FOUND: "가입되지 않은 이메일입니다.",
+  EMAIL_NOT_VERIFIED:
+    "이메일 인증이 완료되지 않았습니다. 메일함을 확인해 주세요.",
+  USER_INACTIVE: "비활성화된 계정입니다. 관리자에게 문의해 주세요.",
+};
+
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -18,28 +28,70 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      // 백엔드 로그인 호출
+      // 로그인 호출
       const data = await apiPost("/api/auth/login", { email, password });
 
       if (!data || typeof data !== "object") {
         throw new Error("로그인 응답 형식이 올바르지 않습니다.");
       }
 
-      if ("success" in data && data.success === false) {
-        throw new Error(
-          (data as any).message || "이메일 또는 비밀번호가 올바르지 않습니다."
-        );
+      if ("success" in data && (data as any).success === false) {
+        const rawCode =
+          (data as any).code ||
+          (data as any).message ||
+          (data as any).error ||
+          "";
+        const mapped =
+          LOGIN_ERROR_MESSAGES[rawCode] ||
+          "이메일 또는 비밀번호가 올바르지 않습니다.";
+        throw new Error(mapped);
       }
 
+      // 프론트 힌트용 쿠키 (실제 인증은 HttpOnly 쿠키)
       if (typeof document !== "undefined") {
         document.cookie = "isLoggedIn=true; path=/; max-age=86400"; // 1일 유지
       }
 
-
-      // 백엔드 HttpOnly 쿠키로 토큰 내려줌
       router.push("/");
     } catch (err: any) {
-      setError(err.message ?? "이메일 또는 비밀번호가 올바르지 않습니다.");
+      console.error("[LoginPage] login error:", err);
+
+      const raw = err?.message ?? "";
+      let msg = "이메일 또는 비밀번호가 올바르지 않습니다.";
+
+      if (typeof raw === "string") {
+        // 백엔드가 코드 문자열을 직접 보내는 경우
+        if (LOGIN_ERROR_MESSAGES[raw]) {
+          msg = LOGIN_ERROR_MESSAGES[raw];
+        }
+        // 에러 메시지 안에 코드가 포함된 경우
+        else if (raw.includes("INVALID_PASSWORD")) {
+          msg = LOGIN_ERROR_MESSAGES.INVALID_PASSWORD;
+        } else if (
+          raw.includes("USER_NOT_FOUND") ||
+          raw.includes("EMAIL_NOT_FOUND")
+        ) {
+          msg = LOGIN_ERROR_MESSAGES.USER_NOT_FOUND;
+        } else if (raw.includes("EMAIL_NOT_VERIFIED")) {
+          msg = LOGIN_ERROR_MESSAGES.EMAIL_NOT_VERIFIED;
+        }
+        // 상태 코드 문구만 있고 코드가 없는 경우
+        else if (raw.includes("status: 400")) {
+          msg = "이메일 또는 비밀번호가 올바르지 않습니다.";
+        } else if (
+          raw.startsWith("API 오류: 5") ||
+          raw.includes("status: 5")
+        ) {
+          // 500번대 에러
+          msg =
+            "서버와 통신 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.";
+        } else if (raw && !raw.startsWith("API 오류:")) {
+          // 이미 한글인 경우 그대로 사용
+          msg = raw;
+        }
+      }
+
+      setError(msg);
     } finally {
       setLoading(false);
     }
@@ -116,7 +168,9 @@ export default function LoginPage() {
 
       <div className="mb-6 mt-13 flex items-center">
         <div className="flex-grow border-t border-[#959595]" />
-        <span className="mx-3 text-sm text-[#959595]">SNS 계정으로 로그인</span>
+        <span className="mx-3 text-sm text-[#959595]">
+          SNS 계정으로 로그인
+        </span>
         <div className="flex-grow border-t border-[#959595]" />
       </div>
 

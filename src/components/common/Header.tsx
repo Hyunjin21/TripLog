@@ -23,15 +23,12 @@ export default function Header() {
   const isAuthRoute =
     pathname?.startsWith("/auth/login") ||
     pathname?.startsWith("/auth/signup") ||
-    pathname?.startsWith("/auth/forgot");
+    pathname?.startsWith("/auth/forgot") ||
+    pathname?.startsWith("/password/reset");
 
   const isMapRoute = /^\/trips\/[^/]+\/map$/.test(pathname ?? "");
 
-  if (isAuthRoute || isMapRoute) {
-    return null;
-  }
-
-
+  // 모든 Hook은 여기에서 한 번씩 호출
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const btnRef = React.useRef<HTMLButtonElement | null>(null);
@@ -117,7 +114,9 @@ export default function Header() {
         }
 
         if (!res.ok) {
-          throw new Error(`내 정보를 불러오지 못했어요. (status: ${res.status})`);
+          throw new Error(
+            `내 정보를 불러오지 못했어요. (status: ${res.status})`,
+          );
         }
 
         const data = (await res.json()) as User;
@@ -164,7 +163,9 @@ export default function Header() {
       await apiPost("/api/auth/logout");
     } catch (e: any) {
       console.error(e);
-      alert(e?.message || "로그아웃 중 오류가 발생했지만, 다시 로그인해 주세요.");
+      alert(
+        e?.message || "로그아웃 중 오류가 발생했지만, 다시 로그인해 주세요.",
+      );
     } finally {
       // isLoggedIn 쿠키 제거
       if (typeof document !== "undefined") {
@@ -182,8 +183,8 @@ export default function Header() {
     }
   };
 
-  // 인증 페이지에서는 헤더 숨김
-  if (isAuthRoute) {
+  // 조건부 렌더링 (Hook 뒤로 이동)
+  if (isAuthRoute || isMapRoute) {
     return null;
   }
 
@@ -292,9 +293,7 @@ export default function Header() {
         onClose={() => setSettingsOpen(false)}
         currentNickname={user?.nickname}
         onNicknameUpdated={(newNickname) => {
-          setUser((prev) =>
-            prev ? { ...prev, nickname: newNickname } : prev
-          );
+          setUser((prev) => (prev ? { ...prev, nickname: newNickname } : prev));
         }}
       />
     </>
