@@ -116,13 +116,9 @@ export default function KakaoShareButton({
 
       const data = await res.json();
       const shareToken: string = data.shareToken;
-      const backendUrl: string | undefined = data.url;
 
       // 실제 공유 URL 만들기
-      const shareUrl =
-        backendUrl && backendUrl.startsWith("http")
-          ? backendUrl
-          : `${SITE_URL}/public/share/${shareToken}`;
+      const shareUrl = `${SITE_URL}/public/share/${shareToken}`;
 
       // 카카오 메시지 payload 구성
       const dateLabel = formatDateLabel(travelDate);
@@ -148,8 +144,8 @@ export default function KakaoShareButton({
       window.Kakao.Share.sendDefault({
         objectType: "feed",
         content: {
-          title, 
-          description, 
+          title,
+          description,
           imageUrl,
           link: {
             mobileWebUrl: shareUrl,
