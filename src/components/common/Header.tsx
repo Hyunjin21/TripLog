@@ -25,6 +25,13 @@ export default function Header() {
     pathname?.startsWith("/auth/signup") ||
     pathname?.startsWith("/auth/forgot");
 
+  const isMapRoute = /^\/trips\/[^/]+\/map$/.test(pathname ?? "");
+
+  if (isAuthRoute || isMapRoute) {
+    return null;
+  }
+
+
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const btnRef = React.useRef<HTMLButtonElement | null>(null);
@@ -182,7 +189,7 @@ export default function Header() {
 
   return (
     <>
-      <header className="fixed top-0 z-[100] flex h-[80px] w-full">
+      <header className="absolute top-0 z-[100] flex h-[80px] w-full">
         <div className="mx-[100px] flex w-full items-center justify-between">
           <Link href="/">
             <div className="h-[60px] w-[180px] bg-neutral-200" />

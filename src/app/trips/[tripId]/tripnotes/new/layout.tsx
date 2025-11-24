@@ -14,7 +14,6 @@ export default function TripnoteNewLayout({
 }) {
   return (
     <>
-      <Header />
       {children}
     </>
   );
