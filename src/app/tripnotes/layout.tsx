@@ -9,7 +9,6 @@ export const metadata: Metadata = {
 export default function TripnotesLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <Header />
       {children}
     </>
   );
