@@ -23,8 +23,12 @@ export default function Header() {
   const isAuthRoute =
     pathname?.startsWith("/auth/login") ||
     pathname?.startsWith("/auth/signup") ||
-    pathname?.startsWith("/auth/forgot");
+    pathname?.startsWith("/auth/forgot") ||
+    pathname?.startsWith("/password/reset");
 
+  const isMapRoute = /^\/trips\/[^/]+\/map$/.test(pathname ?? "");
+
+  // 모든 Hook은 여기에서 한 번씩 호출
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const btnRef = React.useRef<HTMLButtonElement | null>(null);
@@ -32,6 +36,22 @@ export default function Header() {
 
   const [user, setUser] = React.useState<User | null>(null);
   const [checkingUser, setCheckingUser] = React.useState(true);
+
+  // 전역 로그아웃 / 회원탈퇴 이벤트 처리
+  React.useEffect(() => {
+    function handleAppLogout() {
+      setUser(null);
+      setMenuOpen(false);
+      setCheckingUser(false);
+    }
+
+    if (typeof window === "undefined") return;
+
+    window.addEventListener("app-logout", handleAppLogout);
+    return () => {
+      window.removeEventListener("app-logout", handleAppLogout);
+    };
+  }, []);
 
   // 바깥 클릭 시 메뉴 닫기
   React.useEffect(() => {
@@ -94,7 +114,9 @@ export default function Header() {
         }
 
         if (!res.ok) {
-          throw new Error(`내 정보를 불러오지 못했어요. (status: ${res.status})`);
+          throw new Error(
+            `내 정보를 불러오지 못했어요. (status: ${res.status})`,
+          );
         }
 
         const data = (await res.json()) as User;
@@ -141,7 +163,9 @@ export default function Header() {
       await apiPost("/api/auth/logout");
     } catch (e: any) {
       console.error(e);
-      alert(e?.message || "로그아웃 중 오류가 발생했지만, 다시 로그인해 주세요.");
+      alert(
+        e?.message || "로그아웃 중 오류가 발생했지만, 다시 로그인해 주세요.",
+      );
     } finally {
       // isLoggedIn 쿠키 제거
       if (typeof document !== "undefined") {
@@ -159,14 +183,14 @@ export default function Header() {
     }
   };
 
-  // 인증 페이지에서는 헤더 숨김
-  if (isAuthRoute) {
+  // 조건부 렌더링 (Hook 뒤로 이동)
+  if (isAuthRoute || isMapRoute) {
     return null;
   }
 
   return (
     <>
-      <header className="fixed top-0 z-[100] flex h-[80px] w-full">
+      <header className="absolute top-0 z-[100] flex h-[80px] w-full">
         <div className="mx-[100px] flex w-full items-center justify-between">
           <Link href="/">
             <div className="h-[60px] w-[180px] bg-neutral-200" />
@@ -267,6 +291,10 @@ export default function Header() {
       <AccountSettingsModal
         open={settingsOpen}
         onClose={() => setSettingsOpen(false)}
+        currentNickname={user?.nickname}
+        onNicknameUpdated={(newNickname) => {
+          setUser((prev) => (prev ? { ...prev, nickname: newNickname } : prev));
+        }}
       />
     </>
   );
