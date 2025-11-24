@@ -165,7 +165,7 @@ export default function HomePageClient({
       <div className="fixed inset-0 -z-10">
         <img
           src="/images/BackgroundImage.jpg"
-          alt=""
+          alt="홈 배경 이미지"
           className="h-full w-full object-cover"
         />
         <div className="absolute inset-0 bg-black/50" />
