@@ -33,6 +33,22 @@ export default function Header() {
   const [user, setUser] = React.useState<User | null>(null);
   const [checkingUser, setCheckingUser] = React.useState(true);
 
+  // 전역 로그아웃 / 회원탈퇴 이벤트 처리
+  React.useEffect(() => {
+    function handleAppLogout() {
+      setUser(null);
+      setMenuOpen(false);
+      setCheckingUser(false);
+    }
+
+    if (typeof window === "undefined") return;
+
+    window.addEventListener("app-logout", handleAppLogout);
+    return () => {
+      window.removeEventListener("app-logout", handleAppLogout);
+    };
+  }, []);
+
   // 바깥 클릭 시 메뉴 닫기
   React.useEffect(() => {
     function onDown(e: MouseEvent) {

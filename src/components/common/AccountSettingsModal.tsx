@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { apiPatch } from "@/lib/apiClient";
+import { useRouter } from "next/navigation";
+import { apiPatch, apiDelete, apiPost } from "@/lib/apiClient";
 
 type Props = {
   open: boolean;
@@ -16,8 +17,11 @@ export default function AccountSettingsModal({
   currentNickname,
   onNicknameUpdated,
 }: Props) {
+  const router = useRouter();
+  
   const [nickname, setNickname] = React.useState("");
-  const [saving, setSaving] = React.useState(false);  
+  const [saving, setSaving] = React.useState(false);
+  const [deleting, setDeleting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
@@ -81,6 +85,52 @@ export default function AccountSettingsModal({
     }
   };
 
+  // 회원탈퇴
+  const handleDeleteUser = async () => {
+    if (deleting) return;
+
+    const ok = window.confirm(
+      "정말 회원탈퇴 하시겠어요?\n\n탈퇴 후에는 계정을 다시 복구할 수 없습니다."
+    );
+    if (!ok) return;
+
+    setDeleting(true);
+    try {
+      // 회원탈퇴
+      await apiDelete("/api/user");
+
+      // 세션/토큰 정리 (실패해도 흐름은 계속)
+      try {
+        await apiPost("/api/auth/logout");
+      } catch (e) {
+        console.warn(
+          "[AccountSettingsModal] 탈퇴 후 로그아웃 호출 실패 (무시 가능):",
+          e
+        );
+      }
+
+      // 프론트 상태/쿠키/전역 상태 정리
+      alert("회원탈퇴가 완료되었습니다.");
+
+      if (typeof document !== "undefined") {
+        document.cookie = "isLoggedIn=; path=/; max-age=0";
+      }
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("app-logout"));
+      }
+
+      onClose();
+      router.push("/");
+    } catch (e: any) {
+      console.error("[AccountSettingsModal] 회원탈퇴 실패:", e);
+      alert(e?.message || "회원탈퇴 처리 중 오류가 발생했습니다.");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  
+
   return (
     <div className="fixed inset-0 z-[1000] flex items-center justify-center">
       <div className="absolute inset-0 bg-black/50" onClick={onClose} />
@@ -123,7 +173,14 @@ export default function AccountSettingsModal({
 
           <div className="mt-6 text-[14px] text-neutral-500">
             회원정보를 삭제하고 싶으신가요?{" "}
-            <button onClick={() => alert("회원탈퇴(미구현)")}>회원탈퇴</button>
+            <button
+              type="button"
+              className="text-neutral-500 underline disabled:opacity-60"
+              onClick={handleDeleteUser}
+              disabled={deleting || saving}
+            >
+              {deleting ? "탈퇴 처리 중..." : "회원탈퇴"}
+            </button>
           </div>
         </div>
       </div>
