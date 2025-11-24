@@ -50,7 +50,13 @@
 //       .map((p) => ({
 //         lat: p.lat as number,
 //         lng: p.lng as number,
-//         title: p.name,
+//         // ⭐ 말풍선에 들어갈 정보
+//         info: {
+//           name: p.name,
+//           category: p.category,
+//           address: p.address,
+//           // status, hours를 Place에 추가하면 여기서 연결하면 됨
+//         },
 //       }));
 
 //     // 위시리스트가 없으면 그냥 다 지우기만
@@ -109,20 +115,26 @@
 
 //     // 지도에 (파란) 검색 마커 반영
 //     if (results.length > 0 && mapRef.current) {
-//       mapRef.current.clearMarkers();
-//       results.forEach((p) => {
-//         if (p.lat && p.lng)
-//           mapRef.current!.addMarker({ lat: p.lat, lng: p.lng });
-//       });
+//       const ptsWithInfo = results
+//         .filter((p) => p.lat && p.lng)
+//         .map((p) => ({
+//           lat: p.lat as number,
+//           lng: p.lng as number,
+//           info: {
+//             name: p.name,
+//             category: p.category,
+//             address: p.address,
+//           },
+//         }));
 
-//       const pts = results.filter((p) => p.lat && p.lng) as {
-//         lat: number;
-//         lng: number;
-//       }[];
+//       mapRef.current.clearMarkers();
+//       mapRef.current.setMarkers(ptsWithInfo, false);
+
+//       const pts = ptsWithInfo.map(({ lat, lng }) => ({ lat, lng }));
 
 //       if (pts.length === 1) {
 //         mapRef.current.setCenter(pts[0], 4);
-//       } else {
+//       } else if (pts.length > 1) {
 //         mapRef.current.fitBounds(pts);
 //       }
 //     }
@@ -133,8 +145,17 @@
 //   // ② 리스트에서 선택 시 지도 이동 (파란 마커 + 포커싱)
 //   function onSelectPlace(p: Place) {
 //     if (!p.lat || !p.lng || !mapRef.current) return;
+
 //     mapRef.current.setCenter({ lat: p.lat, lng: p.lng }, 4);
-//     mapRef.current.addMarker({ lat: p.lat, lng: p.lng });
+//     mapRef.current.addMarker(
+//       { lat: p.lat, lng: p.lng },
+//       {
+//         name: p.name,
+//         category: p.category,
+//         address: p.address,
+//       },
+//       "search" // 🔵 검색 마커
+//     );
 //   }
 
 //   // ③ 위시리스트 → AI 후보로 올림
@@ -146,12 +167,11 @@
 //     }
 //   }
 
-//   // ④ SSE로 받은 일정 → 지도에 마커 "순차적으로" 표시
+//   // ④ SSE로 받은 일정 → 지도에 마커 "순차적으로" 표시 (🔴 AI 마커)
 //   function handleScheduleFromAI(items: AIScheduleItem[]) {
 //     const map = mapRef.current;
 //     if (!map) return;
 
-//     // 1️⃣ 유효한 포인트만 추리고, 방문 순서대로 정렬
 //     const valid = items
 //       .filter(
 //         (i) =>
@@ -164,29 +184,36 @@
 //       .map((i) => ({
 //         lat: i.lat,
 //         lng: i.lng,
-//         title: `${i.visitOrder}. ${i.placeName}`,
+//         info: {
+//           // 말풍선 제목: "1. 오설록 티 뮤지엄" 이런 느낌
+//           name: `${i.visitOrder}. ${i.placeName}`,
+//           // 나중에 backend가 주소/카테고리/영업시간 주면 여기서 붙이면 됨
+//         },
 //       }));
 
 //     if (!valid.length) return;
 
-//     // 2️⃣ 기존 파란 검색 마커들만 싹 정리
+//     // 이전 검색/AI 마커 제거
 //     map.clearMarkers();
 
-//     // 3️⃣ 전체 동선이 한 번에 보이도록 bounds 맞추기 (지도 살짝 축소/이동)
+//     // 전체 동선 보이게 bounds 맞추기
 //     const boundsPoints = valid.map((p) => ({ lat: p.lat, lng: p.lng }));
 //     map.fitBounds(boundsPoints);
 
-//     // 4️⃣ 새 애니메이션 세션 id 발급
+//     // 새 애니메이션 세션 id
 //     const myId = ++animationIdRef.current;
 
-//     // 5️⃣ 순차적으로 마커 찍기 (1 → 2 → 3 ...)
+//     // 순차적으로 🔴 마커 찍기
 //     (async () => {
 //       for (const p of valid) {
-//         // 중간에 다른 일정이 들어와서 세션이 바뀌면 중단
 //         if (!mapRef.current || animationIdRef.current !== myId) return;
 
-//         mapRef.current.addMarker({ lat: p.lat, lng: p.lng }, p.title);
-//         await sleep(700); // 마커 사이 간격(ms) – 원하면 500~1000 사이로 조절 가능
+//         mapRef.current.addMarker(
+//           { lat: p.lat, lng: p.lng },
+//           p.info,
+//           "ai" // 🔴 챗봇 일정 마커
+//         );
+//         await sleep(700);
 //       }
 //     })();
 //   }
@@ -225,8 +252,6 @@
 // }
 
 
-
-
 "use client";
 
 import { useRef, useState, useEffect } from "react";
@@ -254,6 +279,23 @@ type AIScheduleItem = {
   aiComment?: string;
 };
 
+// 🔹 백엔드 /api/trips/{tripId}/schedules 응답 타입
+type ScheduleResponse = {
+  scheduleId: number;
+  travelDate: string;
+  place: {
+    placeId: string;
+    kakaoPlaceId: string;
+    name: string;
+    category: string;
+    address: string;
+    lat: number;
+    lng: number;
+    imageUrl: string;
+    phone: string;
+  };
+};
+
 // 🔹 간단한 sleep 유틸 (마커 사이 간격용)
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -269,6 +311,49 @@ export default function MapShell({ tripId, tripTitle, travelDate }: Props) {
 
   // 🔥 AI 일정 애니메이션 세션 id (새 일정이 오면 이전 애니메이션 중단용)
   const animationIdRef = useRef(0);
+
+  // ✅ 페이지 들어왔을 때 오늘의 일정 불러오기
+  useEffect(() => {
+    async function fetchTodaySchedules() {
+      try {
+        const res = await fetch(`/api/trips/${tripId}/schedules`, {
+          method: "GET",
+          credentials: "include",
+        });
+
+        if (!res.ok) {
+          console.error(
+            "[MapShell] /api/trips/{tripId}/schedules 실패",
+            res.status,
+            await res.text()
+          );
+          return;
+        }
+
+        const data: ScheduleResponse[] = await res.json();
+        console.log("[MapShell] schedules 응답 =", data); // 🔍 디버깅용
+
+
+        // ❌ 필터 없이 백엔드가 준 순서 그대로 사용
+        const todays: Place[] = data.map((s) => ({
+        id: String(s.place.placeId),
+        name: s.place.name,
+        address: s.place.address,
+        category: s.place.category,
+        lat: s.place.lat,
+        lng: s.place.lng,
+        thumbnailUrl: s.place.imageUrl,
+      }));
+
+        console.log("[MapShell] todayItems length =", todays.length);
+        setTodayItems(todays);
+      } catch (e) {
+        console.error("[MapShell] 오늘 일정 불러오기 중 에러", e);
+      }
+    }
+
+    fetchTodaySchedules();
+  }, [tripId]);
 
   // ✅ 위시리스트 상태가 바뀔 때마다 초록 마커로 반영
   useEffect(() => {
@@ -461,6 +546,7 @@ export default function MapShell({ tripId, tripTitle, travelDate }: Props) {
         tripId={tripId}
         tripTitle={tripTitle}
         travelDate={travelDate}
+        todayItems={todayItems}      
         onSearchPlaces={onSearchPlaces}
         onSelectPlace={onSelectPlace}
         onWishlistChange={setWishlistPlaces}
