@@ -30,6 +30,9 @@ type LeftDockProps = {
 
   /** 위시리스트 내용이 바뀔 때 부모에 알려줌 */
   onWishlistChange?: (items: Place[]) => void;
+
+  /** 🔥 오늘의 트립노트 만들기 버튼 클릭 시 */
+  onCreateTodayNote?: (items: Place[]) => void;
 };
 
 export default function LeftDock({
@@ -42,6 +45,7 @@ export default function LeftDock({
   onAIRecommend,
   onAskAIFromWishlist,
   onWishlistChange,
+  onCreateTodayNote,   
 }: LeftDockProps) {
   const { panels, toggle } = usePanelStore();
 
@@ -95,30 +99,6 @@ export default function LeftDock({
       alert("위시리스트 삭제에 실패했어요 😢");
     }
   };
-
-  // ✅ 위시리스트 추가
-  // const addToWishlist = async (place: Place) => {
-  //   const tid = Number(tripId);
-  //   if (!tid) return;
-
-  //   const alreadyExists = wishlistItems.some((p) => p.id === place.id);
-  //   if (alreadyExists) {
-  //     alert("이미 위시리스트에 추가된 장소예요 😊");
-  //     return;
-  //   }
-
-  //   try {
-  //     await addWishlistPlace(tid, place);
-
-  //     setWishlistItems((prev) => {
-  //       const next = [...prev, place];
-  //       return next; // 부모 동기화는 useEffect가 처리
-  //     });
-  //   } catch (e) {
-  //     console.error("[wishlist add error]", e);
-  //     alert("위시리스트 추가에 실패했어요 🥲");
-  //   }
-  // };
 
   const addToWishlist = async (place: Place) => {
   const tid = Number(tripId);
@@ -312,6 +292,7 @@ export default function LeftDock({
               onAskAI={(places) => {
                 onAskAIFromWishlist?.(places);
               }}
+              onCreateTodayNote={onCreateTodayNote}        // ✅ 여기 한 줄만 추가
             />
           </DockPanel>
         </div>
