@@ -117,6 +117,7 @@ export default function MapShell({ tripId, tripTitle, travelDate }: Props) {
           name: p.name,
           category: p.category,
           address: p.address,
+          thumbnailUrl: p.thumbnailUrl, 
           // status, hours를 Place에 추가하면 여기서 연결하면 됨
         },
       }));
@@ -230,6 +231,7 @@ export default function MapShell({ tripId, tripTitle, travelDate }: Props) {
             name: p.name,
             category: p.category,
             address: p.address,
+            thumbnailUrl: p.thumbnailUrl,
           },
         }));
 
@@ -259,6 +261,7 @@ export default function MapShell({ tripId, tripTitle, travelDate }: Props) {
         name: p.name,
         category: p.category,
         address: p.address,
+        thumbnailUrl: p.thumbnailUrl,
       },
       "search" // 🔵 검색 마커
     );
