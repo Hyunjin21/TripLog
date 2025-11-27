@@ -11,6 +11,7 @@ type Props = {
   title: string;
   content: string;
   coverUrl?: string;
+  isShared?: boolean; 
 };
 
 export default function TripNoteCard({
@@ -19,6 +20,7 @@ export default function TripNoteCard({
   title,
   content,
   coverUrl,
+  isShared,
 }: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -33,7 +35,7 @@ export default function TripNoteCard({
     e: React.MouseEvent<HTMLButtonElement>,
   ) => {
     e.preventDefault();
-    e.stopPropagation(); 
+    e.stopPropagation();
 
     if (loading) return;
 
@@ -85,7 +87,7 @@ export default function TripNoteCard({
         type="button"
         onClick={handleDelete}
         disabled={loading}
-        className="absolute right-2 top-2 z-10 rounded-full bg-black/60 px-3 py-1 text-[12px] text-white hover:bg-black/80"
+        className="absolute right-2 top-2 z-20 rounded-full bg-black/60 px-3 py-1 text-[12px] text-white hover:bg-black/80"
       >
         {loading ? "삭제 중..." : "삭제"}
       </button>
@@ -105,6 +107,13 @@ export default function TripNoteCard({
             sizes="(min-width: 1024px) 360px, 100vw"
             onError={() => setImageError(true)}
           />
+
+          {/* 공유됨 뱃지 */}
+          {isShared && (
+            <span className="absolute left-2 top-2 z-10 rounded-full bg-black/70 px-2 py-1 text-[12px] font-medium text-white">
+              공유됨
+            </span>
+          )}
         </div>
 
         {/* 텍스트 영역 */}
