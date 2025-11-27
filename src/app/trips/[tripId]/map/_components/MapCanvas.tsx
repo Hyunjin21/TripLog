@@ -45,6 +45,11 @@ export type MapHandle = {
   // 공통
   fitBounds: (points: LatLng[]) => void;
   openInfoWindow: (p: LatLng, html: string) => void;
+
+  fitBoundsWithPadding: (
+    points: LatLng[],
+    padding: { top?: number; right?: number; bottom?: number; left?: number }
+  ) => void;
 };
 
 type Props = {
@@ -57,11 +62,11 @@ type Props = {
 };
 
 // 🔵 검색 마커 이미지
-const SEARCH_MARKER_IMG_SRC = "/icons/marker_search_blue.png";
+const SEARCH_MARKER_IMG_SRC = "/icons/blue.png";
 // 🟢 위시리스트 마커 이미지
-const WISHLIST_MARKER_IMG_SRC = "/icons/marker_wish_green.png";
+const WISHLIST_MARKER_IMG_SRC = "/icons/green.png";
 // 🔴 AI(챗봇) 마커 이미지
-const CHATBOT_MARKER_IMG_SRC = "/icons/marker_chatbot_red.png";
+const CHATBOT_MARKER_IMG_SRC = "/icons/red.png";
 
 const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(
   {
@@ -105,7 +110,7 @@ const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(
 
    overlayRef.current = new kakao.maps.CustomOverlay({
       yAnchor: 1.45,  // 🔥 더 아래로 기준점을 내려서 꼬리가 마커 딱 위에 붙는다
-      xAnchor: 0.525,  // 🔥 중앙 정렬 (왼쪽으로 치우치지 않게)
+      xAnchor: 0.5,  // 🔥 중앙 정렬 (왼쪽으로 치우치지 않게)
       zIndex: 3,
     });
     // 클러스터러(선택)
@@ -189,7 +194,6 @@ mapRef.current = null;
         const marker = new kakao.maps.Marker({
           map: useClusterer ? null : mapRef.current,
           position: new kakao.maps.LatLng(p.lat, p.lng),
-          title: info?.name,
           image,
           zIndex,
         });
@@ -221,7 +225,6 @@ mapRef.current = null;
           const marker = new kakao.maps.Marker({
             map: useClusterer ? null : mapRef.current,
             position: new kakao.maps.LatLng(p.lat, p.lng),
-            title: p.info?.name,
             image,
             zIndex: 1,
           });
@@ -262,7 +265,6 @@ mapRef.current = null;
         const marker = new kakao.maps.Marker({
           map: mapRef.current,
           position: new kakao.maps.LatLng(p.lat, p.lng),
-          title: info?.name,
           image,
           zIndex: 2, // 🟢 위시 마커는 항상 위
         });
@@ -288,7 +290,6 @@ mapRef.current = null;
           const marker = new kakao.maps.Marker({
             map: mapRef.current,
             position: new kakao.maps.LatLng(p.lat, p.lng),
-            title: p.info?.name,
             image,
             zIndex: 2,
           });
@@ -317,14 +318,47 @@ mapRef.current = null;
         );
         mapRef.current.setBounds(bounds);
       },
+      // openInfoWindow(p, html) {
+      //   const kakao = (window as any).kakao;
+      //   if (!mapRef.current || !overlayRef.current || !kakao) return;
+      //   overlayRef.current.setContent(html);
+      //   overlayRef.current.setPosition(
+      //     new kakao.maps.LatLng(p.lat, p.lng)
+      //   );
+      //   overlayRef.current.open(mapRef.current);
+      // },
+
       openInfoWindow(p, html) {
+  const kakao = (window as any).kakao;
+  if (!mapRef.current || !overlayRef.current || !kakao) return;
+
+  const pos = new kakao.maps.LatLng(p.lat, p.lng);
+
+  // 🔥 기존 오버레이 닫기
+  overlayRef.current.setMap(null);
+
+  // 🔥 새 컨텐츠/위치 설정
+  overlayRef.current.setContent(html);
+  overlayRef.current.setPosition(pos);
+
+  // 🔥 여기! open() 대신 setMap(map) 이 정답
+  overlayRef.current.setMap(mapRef.current);
+},
+
+
+      fitBoundsWithPadding(points, padding) {
         const kakao = (window as any).kakao;
-        if (!mapRef.current || !overlayRef.current || !kakao) return;
-        overlayRef.current.setContent(html);
-        overlayRef.current.setPosition(
-          new kakao.maps.LatLng(p.lat, p.lng)
+        if (!mapRef.current || !kakao || points.length === 0) return;
+
+        const bounds = new kakao.maps.LatLngBounds();
+        points.forEach((p) =>
+          bounds.extend(new kakao.maps.LatLng(p.lat, p.lng))
         );
-        overlayRef.current.open(mapRef.current);
+
+        const { top = 0, right = 0, bottom = 0, left = 0 } = padding ?? {};
+
+        // kakao.maps.Map.setBounds(bounds, top, right, bottom, left)
+        (mapRef.current as any).setBounds(bounds, top, right, bottom, left);
       },
     };
   });

@@ -8,6 +8,8 @@ import MapCanvas, { MapHandle } from "./MapCanvas";
 import type { Place } from "@/app/trips/_types/place";
 import { usePanelStore } from "../_stores/usePanelStore";
 import { recommendPlacesAI } from "../_lib/aiRecommendApi";
+import { buildInfoWindowHtml } from "../_lib/buildInfoWindowHtml";
+
 
 type Props = {
   tripId: string;
@@ -250,22 +252,54 @@ export default function MapShell({ tripId, tripTitle, travelDate }: Props) {
     return results;
   }
 
-  // ② 리스트에서 선택 시 지도 이동 (파란 마커 + 포커싱)
-  function onSelectPlace(p: Place) {
-    if (!p.lat || !p.lng || !mapRef.current) return;
+  // // ② 리스트에서 선택 시 지도 이동 (파란 마커 + 포커싱)
+  // function onSelectPlace(p: Place) {
+  //   if (!p.lat || !p.lng || !mapRef.current) return;
 
-    mapRef.current.setCenter({ lat: p.lat, lng: p.lng }, 4);
-    mapRef.current.addMarker(
-      { lat: p.lat, lng: p.lng },
-      {
-        name: p.name,
-        category: p.category,
-        address: p.address,
-        thumbnailUrl: p.thumbnailUrl,
-      },
-      "search" // 🔵 검색 마커
-    );
-  }
+  //   mapRef.current.setCenter({ lat: p.lat, lng: p.lng }, 4);
+  //   mapRef.current.addMarker(
+  //     { lat: p.lat, lng: p.lng },
+  //     {
+  //       name: p.name,
+  //       category: p.category,
+  //       address: p.address,
+  //       thumbnailUrl: p.thumbnailUrl,
+  //     },
+  //     "search" // 🔵 검색 마커
+  //   );
+  // }
+
+  function onSelectPlace(p: Place) {
+  if (!p.lat || !p.lng || !mapRef.current) return;
+
+  const info = {
+    name: p.name,
+    category: p.category,
+    address: p.address,
+    thumbnailUrl: p.thumbnailUrl,
+  };
+
+  // 1) 해당 장소로 포커싱 + 줌
+  mapRef.current.setCenter({ lat: p.lat, lng: p.lng }, 4);
+
+  // (선택) 이전 검색 마커들 지우고 하나만 남기고 싶으면 활성화
+  // mapRef.current.clearMarkers();
+
+  // 2) 마커 찍기
+  mapRef.current.addMarker(
+    { lat: p.lat, lng: p.lng },
+    info,
+    "search" // 🔵 검색 마커
+  );
+
+  // 3) 말풍선 HTML 만들어서 바로 오픈
+  const html = buildInfoWindowHtml(info);
+  mapRef.current.openInfoWindow(
+    { lat: p.lat, lng: p.lng },
+    html
+  );
+}
+
 
   // ③ 위시리스트 → AI 후보로 올림
   function handleAskAIFromWishlist(selected: Place[]) {
@@ -277,55 +311,115 @@ export default function MapShell({ tripId, tripTitle, travelDate }: Props) {
   }
 
   // ④ SSE로 받은 일정 → 지도에 마커 "순차적으로" 표시 (🔴 AI 마커)
-  function handleScheduleFromAI(items: AIScheduleItem[]) {
-    const map = mapRef.current;
-    if (!map) return;
+function handleScheduleFromAI(items: AIScheduleItem[]) {
+  const map = mapRef.current;
+  if (!map) return;
 
-    const valid = items
-      .filter(
-        (i) =>
-          typeof i.lat === "number" &&
-          typeof i.lng === "number" &&
-          !Number.isNaN(i.lat) &&
-          !Number.isNaN(i.lng)
-      )
-      .sort((a, b) => (a.visitOrder ?? 0) - (b.visitOrder ?? 0))
-      .map((i) => ({
-        lat: i.lat,
-        lng: i.lng,
-        info: {
-          // 말풍선 제목: "1. 오설록 티 뮤지엄" 이런 느낌
-          name: `${i.visitOrder}. ${i.placeName}`,
-          // 나중에 backend가 주소/카테고리/영업시간 주면 여기서 붙이면 됨
-        },
-      }));
+  const valid = items
+    .filter(
+      (i) =>
+        typeof i.lat === "number" &&
+        typeof i.lng === "number" &&
+        !Number.isNaN(i.lat) &&
+        !Number.isNaN(i.lng)
+    )
+    .sort((a, b) => (a.visitOrder ?? 0) - (b.visitOrder ?? 0))
+    .map((i) => ({
+      lat: i.lat,
+      lng: i.lng,
+      info: {
+        name: `${i.visitOrder}. ${i.placeName}`,
+      },
+    }));
 
-    if (!valid.length) return;
+  if (!valid.length) return;
 
-    // 이전 검색/AI 마커 제거
-    map.clearMarkers();
+  // 이전 검색/AI 마커 제거
+  map.clearMarkers();
 
-    // 전체 동선 보이게 bounds 맞추기
-    const boundsPoints = valid.map((p) => ({ lat: p.lat, lng: p.lng }));
-    map.fitBounds(boundsPoints);
+  // 🔹 1) 일단 전체 동선 기준으로 한 번 줌 아웃해서 "모든 마커가 보이는 상태" 만들기
+  const boundsPoints = valid.map((p) => ({ lat: p.lat, lng: p.lng }));
+  map.fitBounds(boundsPoints);
 
-    // 새 애니메이션 세션 id
-    const myId = ++animationIdRef.current;
+  // 새 애니메이션 세션 id
+  const myId = ++animationIdRef.current;
 
-    // 순차적으로 🔴 마커 찍기
-    (async () => {
-      for (const p of valid) {
-        if (!mapRef.current || animationIdRef.current !== myId) return;
+  // 🔹 2) 순차적으로 마커를 찍되, 찍을 때마다 다시 전체 bounds 맞춰주기
+  //     → 애니메이션이 진행되어도 항상 전체 루트가 화면 안에 들어오도록
+  (async () => {
+    const visited: { lat: number; lng: number }[] = [];
 
-        mapRef.current.addMarker(
-          { lat: p.lat, lng: p.lng },
-          p.info,
-          "ai" // 🔴 챗봇 일정 마커
-        );
-        await sleep(700);
-      }
-    })();
-  }
+    for (const p of valid) {
+      if (!mapRef.current || animationIdRef.current !== myId) return;
+
+      visited.push({ lat: p.lat, lng: p.lng });
+
+      mapRef.current.addMarker(
+        { lat: p.lat, lng: p.lng },
+        p.info,
+        "ai" // 🔴 챗봇 일정 마커
+      );
+
+      // ⭐ 여기서 계속 전체 경로(or 지금까지 찍힌 경로)에 맞춰서 카메라 조정
+      mapRef.current.fitBounds(boundsPoints);
+      // 또는 점점 확장되게 하고 싶으면:
+      // mapRef.current.fitBounds(visited);
+
+      await sleep(700);
+    }
+  })();
+}
+
+  // ④ SSE로 받은 일정 → 지도에 마커 "순차적으로" 표시 (🔴 AI 마커)
+  // function handleScheduleFromAI(items: AIScheduleItem[]) {
+  //   const map = mapRef.current;
+  //   if (!map) return;
+
+  //   const valid = items
+  //     .filter(
+  //       (i) =>
+  //         typeof i.lat === "number" &&
+  //         typeof i.lng === "number" &&
+  //         !Number.isNaN(i.lat) &&
+  //         !Number.isNaN(i.lng)
+  //     )
+  //     .sort((a, b) => (a.visitOrder ?? 0) - (b.visitOrder ?? 0))
+  //     .map((i) => ({
+  //       lat: i.lat,
+  //       lng: i.lng,
+  //       info: {
+  //         // 말풍선 제목: "1. 오설록 티 뮤지엄" 이런 느낌
+  //         name: `${i.visitOrder}. ${i.placeName}`,
+  //         // 나중에 backend가 주소/카테고리/영업시간 주면 여기서 붙이면 됨
+  //       },
+  //     }));
+
+  //   if (!valid.length) return;
+
+  //   // 이전 검색/AI 마커 제거
+  //   map.clearMarkers();
+
+  //   // 전체 동선 보이게 bounds 맞추기
+  //   const boundsPoints = valid.map((p) => ({ lat: p.lat, lng: p.lng }));
+  //   map.fitBounds(boundsPoints);
+
+  //   // 새 애니메이션 세션 id
+  //   const myId = ++animationIdRef.current;
+
+  //   // 순차적으로 🔴 마커 찍기
+  //   (async () => {
+  //     for (const p of valid) {
+  //       if (!mapRef.current || animationIdRef.current !== myId) return;
+
+  //       mapRef.current.addMarker(
+  //         { lat: p.lat, lng: p.lng },
+  //         p.info,
+  //         "ai" // 🔴 챗봇 일정 마커
+  //       );
+  //       await sleep(700);
+  //     }
+  //   })();
+  // }
 
   return (
     <main className="relative h-[calc(100vh)] w-full overflow-hidden">
