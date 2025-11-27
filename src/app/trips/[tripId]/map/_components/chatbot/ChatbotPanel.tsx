@@ -22,7 +22,7 @@ type ConversationInitResponse = {
   status: string;
 };
 
-// 🔥 나중에 지도 마커 찍을 때 쓸 수 있는 일정 타입 (지금 당장은 안 써도 됨)
+// 🔥 지도 마커 찍을 때 쓰는 일정 타입
 export type AIScheduleItem = {
   visitOrder: number;
   wishlistId?: number;
@@ -36,16 +36,22 @@ export type AIScheduleItem = {
 
 type ChatbotPanelProps = {
   tripId: string;
+  travelDate: string; // ✅ apply-schedules 에 보낼 날짜
   candidates: Place[];
 
-  /** 옵션: 스트림 안의 일정 JSON을 파싱해서 넘겨줌 (지도 마커 용) */
+  /** 스트림 안의 일정 JSON을 파싱해서 넘겨줌 (지도 마커 용) */
   onScheduleFromAI?: (items: AIScheduleItem[]) => void;
+
+  /** 일정 확정 후 상위에서 오늘 일정 다시 불러오고 싶을 때 (옵션) */
+  onSchedulesApplied?: () => void;
 };
 
 export default function ChatbotPanel({
   tripId,
+  travelDate,
   candidates,
   onScheduleFromAI,
+  onSchedulesApplied,
 }: ChatbotPanelProps) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -53,9 +59,13 @@ export default function ChatbotPanel({
   const [conversationId, setConversationId] = useState<number | null>(null);
   const [initializing, setInitializing] = useState(false);
 
+  // ✅ 마지막으로 파싱에 성공한 일정 + 그걸 확정 중인지
+  const [lastScheduleItems, setLastScheduleItems] = useState<AIScheduleItem[] | null>(null);
+  const [applying, setApplying] = useState(false);
+
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // 🔁 스트림 전체 텍스트(히스토리용) / 일정 한 번만 적용하기 위한 ref
+  // 🔁 일정 한 번만 적용하기 위한 ref
   const scheduleAppliedRef = useRef(false);
   const eventSourceRef = useRef<EventSource | null>(null);
   const aiIndexRef = useRef<number | null>(null);
@@ -79,21 +89,46 @@ export default function ChatbotPanel({
   // ✂️ 스트림에서 누적된 텍스트에서 JSON 일정 배열 뽑기
   const extractScheduleItems = useCallback(
     (fullText: string): AIScheduleItem[] | null => {
-      // ```json ... ``` 블록이 있으면 그 안에서 먼저 찾기
+      // 1️⃣ ```json ... ``` 블록이 있으면 그 안에서 우선 찾기
       const codeBlockMatch = fullText.match(/```json([\s\S]*?)```/);
       const target = codeBlockMatch ? codeBlockMatch[1] : fullText;
 
+      // 2️⃣ 먼저 진짜 JSON 배열 형태 [ {...}, {...} ] 시도
       const arrayMatch = target.match(/\[\s*\{[\s\S]*\}\s*\]/);
-      if (!arrayMatch) return null;
-
-      try {
-        const arr = JSON.parse(arrayMatch[0]) as AIScheduleItem[];
-        if (!Array.isArray(arr)) return null;
-        return arr;
-      } catch (e) {
-        console.warn("[schedule JSON parse failed]", e);
-        return null;
+      if (arrayMatch) {
+        try {
+          const arr = JSON.parse(arrayMatch[0]) as AIScheduleItem[];
+          if (Array.isArray(arr) && arr.length > 0) {
+            return arr;
+          }
+        } catch (e) {
+          console.warn("[schedule JSON array parse failed]", e);
+        }
       }
+
+      // 3️⃣ fallback: `{...}, {...}, {...}` 나열된 형태
+      const objectMatches = target.match(/\{[\s\S]*?\}/g);
+      if (!objectMatches || objectMatches.length === 0) return null;
+
+      const items: AIScheduleItem[] = [];
+      for (const m of objectMatches) {
+        try {
+          const obj = JSON.parse(m) as AIScheduleItem;
+          // 최소한 visitOrder, lat, lng 있는 것만 일정으로 인정
+          if (
+            typeof obj.visitOrder === "number" &&
+            typeof obj.lat === "number" &&
+            typeof obj.lng === "number"
+          ) {
+            items.push(obj);
+          }
+        } catch {
+          // 하나 실패해도 나머지는 계속 시도
+        }
+      }
+
+      if (items.length === 0) return null;
+      return items;
     },
     []
   );
@@ -105,6 +140,7 @@ export default function ChatbotPanel({
     // 후보 바뀌면 새 대화로 간주
     setMessages([]);
     setConversationId(null);
+    setLastScheduleItems(null);
 
     // 이전 스트림 있으면 종료
     if (eventSourceRef.current) {
@@ -180,6 +216,99 @@ export default function ChatbotPanel({
     createConversation();
   }, [tripId, candidates]);
 
+  // 🧠 특정 대화(conversation)의 "마지막 AI 메시지 id" 가져오기
+  async function fetchLastAiMessageId(): Promise<number | null> {
+    if (!conversationId) return null;
+
+    try {
+      const res = await fetch(
+        `/api/trips/${tripId}/ai/conversations/${conversationId}`,
+        {
+          method: "GET",
+          credentials: "include",
+        }
+      );
+
+      if (!res.ok) {
+        console.error(
+          "[GET CONVERSATION DETAIL ERROR]",
+          res.status,
+          await res.text()
+        );
+        return null;
+      }
+
+      const data = await res.json() as {
+        messages?: { id: number; role: string; content: string }[];
+      };
+
+      const aiMessages = (data.messages ?? []).filter(
+        (m) => m.role === "AI"
+      );
+      if (aiMessages.length === 0) return null;
+
+      const last = aiMessages[aiMessages.length - 1];
+      return last.id;
+    } catch (err) {
+      console.error("[GET CONVERSATION DETAIL ERROR]", err);
+      return null;
+    }
+  }
+
+  // ✅ "이 일정으로 확정하기" 버튼 클릭
+  async function handleApplySchedule() {
+    if (!conversationId || !lastScheduleItems || !travelDate) return;
+
+    setApplying(true);
+    try {
+      const aiMessageId = await fetchLastAiMessageId();
+      if (!aiMessageId) {
+        alert("일정을 포함한 AI 메시지를 찾지 못했어요 😢");
+        return;
+      }
+
+      const wishlistIds = lastScheduleItems
+        .map((i) => i.wishlistId)
+        .filter((id): id is number => typeof id === "number");
+
+      const body: any = {
+        travelDate,
+        aiMessageId,
+      };
+      if (wishlistIds.length > 0) {
+        body.wishListIds = wishlistIds; // 🔥 백엔드 스펙에 맞게 key 이름 확인 (wishListIds / wishlistIds)
+      }
+
+      const res = await fetch(
+        `/api/trips/${tripId}/ai/conversations/${conversationId}/apply-schedules`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify(body),
+        }
+      );
+
+      if (!res.ok) {
+        console.error(
+          "[APPLY SCHEDULES ERROR]",
+          res.status,
+          await res.text()
+        );
+        alert("일정 확정에 실패했어요. 잠시 후 다시 시도해 주세요 😢");
+        return;
+      }
+
+      alert("오늘 일정이 확정되었어요! 🎉");
+      onSchedulesApplied?.();
+    } catch (err) {
+      console.error("[APPLY SCHEDULES ERROR]", err);
+      alert("네트워크 오류로 일정 확정에 실패했어요 😢");
+    } finally {
+      setApplying(false);
+    }
+  }
+
   // ✅ 유저가 채팅 입력 후 전송할 때
   async function handleSend(e: React.FormEvent) {
     e.preventDefault();
@@ -195,6 +324,7 @@ export default function ChatbotPanel({
     setInput("");
     setSending(true);
     scheduleAppliedRef.current = false;
+    setLastScheduleItems(null); // 새 요청 시작했으니 이전 일정은 초기화
 
     // 혹시 이전 스트림 열려 있으면 닫기
     if (eventSourceRef.current) {
@@ -245,12 +375,14 @@ export default function ChatbotPanel({
             return copy;
           });
 
-          // 2) 일정 JSON이 보이면 한 번만 콜백 호출
+          // 2) 일정 JSON이 보이면 한 번만 콜백 호출 + lastScheduleItems 저장
           if (!scheduleAppliedRef.current && onScheduleFromAI) {
             const items = extractScheduleItems(fullText);
             if (items && items.length > 0) {
               scheduleAppliedRef.current = true;
+              console.log("[DEBUG] onScheduleFromAI items =", items);
               onScheduleFromAI(items);
+              setLastScheduleItems(items);
             }
           }
         } catch (e) {
@@ -310,6 +442,18 @@ export default function ChatbotPanel({
           <p className="mt-1 text-[11px] text-blue-500 text-center">
             위시리스트를 분석해서 대화를 준비 중이에요...
           </p>
+        )}
+
+        {/* ✅ 일정이 파싱되어 있을 때만 확정 버튼 노출 */}
+        {lastScheduleItems && (
+          <button
+            type="button"
+            onClick={handleApplySchedule}
+            disabled={applying}
+            className="mt-2 w-full rounded-[8px] bg-[#008CFF] text-white text-[11px] py-2 disabled:bg-gray-300"
+          >
+            {applying ? "일정 확정 중..." : "이 일정으로 확정하기"}
+          </button>
         )}
       </header>
 
