@@ -28,18 +28,18 @@ type RightDockProps = {
 
   /** 🔥 ChatbotPanel이 SSE로 받은 일정 JSON을 올려줄 콜백 */
   onScheduleFromAI: (items: AIScheduleItem[]) => void;
-  onRefreshTodayItems?: () => void;
+
+  /** ✅ 일정 확정 후 상위(MapShell)의 todayItems를 다시 불러오고 싶을 때 */
   onSchedulesApplied?: () => void;
 };
 
 export default function RightDock({
   tripId,
-  travelDate,                  // 🔁 여기서도 이름만 변경 (현재는 미사용)
+  travelDate,
   candidates,
   todayItems,
   onTodayItemsChange,
   onScheduleFromAI,
-  onRefreshTodayItems,
   onSchedulesApplied,
 }: RightDockProps) {
   const { panels, toggle } = usePanelStore();
@@ -55,10 +55,11 @@ export default function RightDock({
     >
       <ChatbotPanel
         tripId={tripId}
-        travelDate={travelDate}   
+        travelDate={travelDate}
         candidates={candidates}
         onScheduleFromAI={onScheduleFromAI}
-        onSchedulesApplied={onRefreshTodayItems}
+        // 🔥 여기! 일정 확정 후 MapShell에서 내려온 fetchTodaySchedules 호출
+        onSchedulesApplied={onSchedulesApplied}
       />
     </DockPanel>
   );
