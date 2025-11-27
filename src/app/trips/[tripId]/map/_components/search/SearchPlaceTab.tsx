@@ -146,19 +146,13 @@ export default function SearchPlaceTab({
                       className="h-14 w-14 rounded-md object-cover"
                     />
                   ) : (
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      className="opacity-70"
-                    >
-                      <path
-                        d="M12 22s7-5.5 7-12a7 7 0 1 0-14 0c0 6.5 7 12 7 12z"
-                        stroke="currentColor"
-                        strokeWidth="1.4"
-                        fill="none"
-                      />
-                    </svg>
+                    <Image
+                        src="/icons/small_logo_Icon.png"   
+                        alt="기본 이미지"
+                        width={100}
+                        height={100}
+                        className="h-14 w-14 rounded-md object-contain opacity-80"
+                    />
                   )}
                 </div>
 
