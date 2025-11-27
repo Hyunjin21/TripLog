@@ -1,149 +1,76 @@
-// // src/app/auth/kakao/callback/page.tsx
-// "use client";
-
-// import { useEffect } from "react";
-// import { useRouter, useSearchParams } from "next/navigation";
-
-// export default function KakaoCallbackPage() {
-//   const router = useRouter();
-//   const searchParams = useSearchParams();
-
-//   useEffect(() => {
-//     const code = searchParams.get("code");
-//     if (!code) {
-//       console.error("카카오 인증 코드가 없습니다.");
-//       router.replace("/auth/login");
-//       return;
-//     }
-
-//     const doLogin = async () => {
-//       try {
-//         const redirectUri =
-//           process.env.NEXT_PUBLIC_KAKAO_REDIRECT_URI ??
-//           `${window.location.origin}/auth/kakao/callback`;
-
-//         const res = await fetch(
-//           `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/auth/social-login/kakao`,
-//           {
-//             method: "POST",
-//             headers: { "Content-Type": "application/json" },
-//             credentials: "include",
-//             body: JSON.stringify({
-//               authorizationCode: code,
-//               redirectUri,
-//             }),
-//           }
-//         );
-
-//         if (!res.ok) {
-//           console.error("소셜 로그인 실패", await res.text());
-//           router.replace("/auth/login");
-//           return;
-//         }
-
-//         if (typeof document !== "undefined") {
-//           document.cookie = "isLoggedIn=true; path=/; max-age=86400";
-//         }
-
-//         router.replace("/");
-//       } catch (e) {
-//         console.error("카카오 로그인 중 오류", e);
-//         router.replace("/auth/login");
-//       }
-//     };
-
-//     doLogin();
-//   }, [router, searchParams]);
-
-//   return (
-//     <div className="flex min-h-screen items-center justify-center">
-//       <p className="text-sm text-gray-600">카카오 로그인 처리 중입니다...</p>
-//     </div>
-//   );
-// }
-
-
-// src/app/auth/kakao/callback/page.tsx
 "use client";
 
 import { useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 
 export default function KakaoCallbackPage() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
+    const router = useRouter();
 
-  useEffect(() => {
-    const code = searchParams.get("code");
-    if (!code) {
-      console.error("카카오 인증 코드가 없습니다.");
-      router.replace("/auth/login");
-      return;
-    }
+    useEffect(() => {
+        const doLogin = async () => {
+            try {
+                const url = new URL(window.location.href);
+                const code = url.searchParams.get("code");
 
-    const doLogin = async () => {
-      try {
-        const redirectUri =
-          process.env.NEXT_PUBLIC_KAKAO_REDIRECT_URI ??
-          `${window.location.origin}/auth/kakao/callback`;
+                if (!code) {
+                    alert("카카오 인가 코드가 없습니다. 다시 로그인해 주세요.");
+                    router.replace("/auth/login");
+                    return;
+                }
 
-        const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/auth/social-login/kakao`,
-          {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            credentials: "include",
-            body: JSON.stringify({
-              authorizationCode: code,
-              redirectUri,
-            }),
-          }
-        );
+                const redirectUri = `${window.location.origin}/auth/kakao/callback`;
 
-        if (!res.ok) {
-          const text = await res.text();
-          console.error("소셜 로그인 실패", text);
+                const res = await fetch("/api/auth/social-login/kakao", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                    body: JSON.stringify({
+                        authorizationCode: code,
+                        redirectUri,
+                    }),
+                    credentials: "include", // same-origin 이지만 습관처럼 넣어두기
+                });
 
-          try {
-            const data = JSON.parse(text);
+                if (!res.ok) {
+                    const text = await res.text().catch(() => "");
+                    console.error(
+                        "[KakaoCallback] social-login/kakao 실패:",
+                        res.status,
+                        text
+                    );
+                    throw new Error(`social-login/kakao failed: ${res.status}`);
+                }
 
-            // 🔹 백엔드에서 던지는 커스텀 에러 메시지 처리
-            if (data.message === "KAKAO_EMAIL_NOT_PROVIDED") {
-              alert(
-                "카카오 계정에서 이메일 제공에 동의하지 않아 소셜 로그인을 진행할 수 없습니다.\n" +
-                  "카카오 계정 설정에서 이메일을 등록·인증하고,\n" +
-                  "동의 항목에서 이메일 제공에 동의한 뒤 다시 시도해주세요."
-              );
-            } else {
-              alert("카카오 로그인에 실패했습니다. 잠시 후 다시 시도해주세요.");
+                // 로컬 로그인과 동일하게 힌트 쿠키
+                if (typeof document !== "undefined") {
+                    document.cookie = "isLoggedIn=true; path=/; max-age=86400";
+                }
+
+                // 전체 새로고침 or 라우터 이동 (둘 다 okay)
+                window.location.href = "/"; // router.replace("/") 써도 됨
+            } catch (e) {
+                console.error("[KakaoCallback] 카카오 로그인 실패:", e);
+                alert("카카오 로그인 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
+                router.replace("/auth/login");
             }
-          } catch {
-            // JSON이 아니면 그냥 일반 에러로 처리
-            alert("카카오 로그인에 실패했습니다. 잠시 후 다시 시도해주세요.");
-          }
+        };
 
-          router.replace("/auth/login");
-          return;
-        }
+        doLogin();
+    }, [router]);
 
-        if (typeof document !== "undefined") {
-          document.cookie = "isLoggedIn=true; path=/; max-age=86400";
-        }
-
-        router.replace("/");
-      } catch (e) {
-        console.error("카카오 로그인 중 오류", e);
-        alert("카카오 로그인 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.");
-        router.replace("/auth/login");
-      }
-    };
-
-    doLogin();
-  }, [router, searchParams]);
-
-  return (
-    <div className="flex min-h-screen items-center justify-center">
-      <p className="text-sm text-gray-600">카카오 로그인 처리 중입니다...</p>
-    </div>
-  );
+    return (
+        <div
+            style={{
+                minHeight: "100vh",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: "18px",
+                color: "white",
+            }}
+        >
+            카카오 로그인 처리 중입니다...
+        </div>
+    );
 }
