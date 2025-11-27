@@ -29,6 +29,7 @@ type RightDockProps = {
   /** 🔥 ChatbotPanel이 SSE로 받은 일정 JSON을 올려줄 콜백 */
   onScheduleFromAI: (items: AIScheduleItem[]) => void;
   onRefreshTodayItems?: () => void;
+  onSchedulesApplied?: () => void;
 };
 
 export default function RightDock({
@@ -39,6 +40,7 @@ export default function RightDock({
   onTodayItemsChange,
   onScheduleFromAI,
   onRefreshTodayItems,
+  onSchedulesApplied,
 }: RightDockProps) {
   const { panels, toggle } = usePanelStore();
 
