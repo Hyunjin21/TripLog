@@ -5,8 +5,8 @@ import { headers } from "next/headers";
 
 // 타입 정의
 type TripnoteCore = {
-  noteId: number;          
-  travelDate: string;      
+  noteId: number;
+  travelDate: string;
   title?: string;
   content?: string | null;
   trip: {
@@ -20,10 +20,33 @@ type TripnoteItem = {
   coverPhotoUrl?: string | null;
   photoCount: number;
   createdAt: string;
+  isShared?: boolean;
+  shared?: boolean;
 };
 
 type TripnoteListResponse = {
   content: TripnoteItem[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  hasNext: boolean;
+};
+
+type SharedTripnoteItem = {
+  noteId: number;
+  travelDate: string;
+  tripId: number;
+  tripTitle: string;
+  contentPreview: string;
+  coverPhotoUrl?: string | null;
+  photoCount: number;
+  createdAt: string;
+  shared: boolean;
+};
+
+type SharedTripnoteListResponse = {
+  content: SharedTripnoteItem[];
   page: number;
   size: number;
   totalElements: number;
@@ -39,9 +62,9 @@ type Me = {
 type PageProps = {
   searchParams: Promise<{
     page?: string;
+    tab?: "all" | "shared";
   }>;
 };
-
 
 const PAGE_SIZE = 6;
 
@@ -54,17 +77,17 @@ function formatDateLabel(dateStr?: string) {
 const API_BASE_URL = process.env.BACKEND_BASE_URL;
 
 if (!API_BASE_URL) {
-  console.error("[Tripnotes SSR] BACKEND_BASE_URL 이 설정되지 않았습니다.");
+  console.error("[Tripnotes SSR] BACKEND_BASE_URL이 설정되지 않았습니다.");
 }
 
-// SSR 유틸 
+// SSR 유틸
 async function ssrGet<T>(
   path: string,
   cookieHeader: string,
   userId?: string | number,
 ): Promise<T> {
   if (!API_BASE_URL) {
-    throw new Error("BACKEND_BASE_URL가 설정되지 않았습니다.");
+    throw new Error("BACKEND_BASE_URL이 설정되지 않았습니다.");
   }
 
   const headersObj: Record<string, string> = {};
@@ -90,8 +113,7 @@ async function ssrGet<T>(
 
   if (!res.ok) {
     const msg =
-      (data && (data.message || data.error)) ||
-      `API 오류: ${res.status}`;
+      (data && (data.message || data.error)) || `API 오류: ${res.status}`;
     throw new Error(msg);
   }
 
@@ -100,7 +122,7 @@ async function ssrGet<T>(
 
 async function getInitialMe(cookieHeader: string): Promise<Me | null> {
   if (!API_BASE_URL) {
-    console.error("[Tripnotes SSR] BACKEND_BASE_URL 이 설정되지 않았습니다.");
+    console.error("[Tripnotes SSR] BACKEND_BASE_URL이 설정되지 않았습니다.");
     return null;
   }
 
@@ -132,8 +154,12 @@ async function getInitialMe(cookieHeader: string): Promise<Me | null> {
 // 트립노트 목록 페이지 (SSR 렌더링)
 export default async function TripnotesPage({ searchParams }: PageProps) {
   const search = await searchParams;
+
   const pageParam = search?.page ?? "0";
   const page = Number.isNaN(Number(pageParam)) ? 0 : Number(pageParam);
+
+  const currentTab: "all" | "shared" =
+    search?.tab === "shared" ? "shared" : "all";
 
   const headersList = await headers();
   const cookieHeader = headersList.get("cookie") ?? "";
@@ -175,7 +201,8 @@ export default async function TripnotesPage({ searchParams }: PageProps) {
     );
   }
 
-  let data: TripnoteListResponse | null = null;
+  let allData: TripnoteListResponse | null = null;
+  let sharedData: SharedTripnoteListResponse | null = null;
   let error: string | null = null;
 
   // 페이지네이션 쿼리 구성
@@ -185,45 +212,91 @@ export default async function TripnotesPage({ searchParams }: PageProps) {
     params.set("size", String(PAGE_SIZE));
     params.set("sort", "createdAt,DESC");
 
-    data = await ssrGet<TripnoteListResponse>(
-      `/api/trip-notes?${params.toString()}`,
-      cookieHeader,
-      me.userId,
-    );
+    if (currentTab === "shared") {
+      // 공유된 트립노트 목록 조회
+      sharedData = await ssrGet<SharedTripnoteListResponse>(
+        `/api/trip-notes/shared?${params.toString()}`,
+        cookieHeader,
+        me.userId,
+      );
+    } else {
+      // 전체 트립노트 목록 조회
+      allData = await ssrGet<TripnoteListResponse>(
+        `/api/trip-notes?${params.toString()}`,
+        cookieHeader,
+        me.userId,
+      );
+    }
   } catch (e: any) {
-    console.error("[Tripnotes SSR] /api/trip-notes error:", e);
+    console.error("[Tripnotes SSR] trip-notes error:", e);
     error = e?.message ?? "트립노트를 불러오지 못했습니다.";
-    data = null;
   }
 
-  const totalPages = data?.totalPages ?? 0;
+  const activeData = currentTab === "shared" ? sharedData : allData;
+
+  const totalPages = activeData?.totalPages ?? 0;
   const hasPrev = page > 0;
-  const hasNext = data?.hasNext ?? false;
+  const hasNext = activeData?.hasNext ?? false;
 
-  // 카드 데이터 매핑
+  const makePageHref = (p: number) =>
+    `/tripnotes?page=${p}&tab=${currentTab}`;
+
+  // 카드 데이터 매핑 (전체/공유 공통 처리)
+  const rawItems = activeData?.content ?? [];
+
   const cards =
-    data?.content.map((item) => {
-      const { tripnote, coverPhotoUrl } = item;
+    error || !rawItems
+      ? []
+      : rawItems.map((item: any) => {
+          // 전체 목록 응답 형태
+          if ("tripnote" in item) {
+            const { tripnote, coverPhotoUrl } = item as TripnoteItem;
 
-      const noteId = String(tripnote.noteId);
-      const tripId = String(tripnote.trip.tripId);
+            const noteId = String(tripnote.noteId);
+            const tripId = String(tripnote.trip.tripId);
 
-      const rawDate = tripnote.travelDate;
-      const title =
-        tripnote.title && tripnote.title.trim().length > 0
-          ? tripnote.title
-          : formatDateLabel(rawDate);
+            const rawDate = tripnote.travelDate;
+            const title =
+              tripnote.title && tripnote.title.trim().length > 0
+                ? tripnote.title
+                : formatDateLabel(rawDate);
 
-      const content = tripnote.content ?? "";
+            const content = tripnote.content ?? "";
 
-      return {
-        tripId,
-        noteId,
-        title,
-        content,
-        coverUrl: coverPhotoUrl ?? undefined,
-      };
-    }) ?? [];
+            const isShared = Boolean(
+              (item as TripnoteItem).isShared ?? (item as TripnoteItem).shared,
+            );
+
+            return {
+              tripId,
+              noteId,
+              title,
+              content,
+              coverUrl: coverPhotoUrl ?? undefined,
+              isShared,
+            };
+          }
+
+          // 공유된 목록 응답 형태
+          const sharedItem = item as SharedTripnoteItem;
+
+          const noteId = String(sharedItem.noteId);
+          const tripId = String(sharedItem.tripId);
+          const title =
+            sharedItem.tripTitle ||
+            formatDateLabel(sharedItem.travelDate) ||
+            "트립노트";
+          const content = sharedItem.contentPreview ?? "";
+
+          return {
+            tripId,
+            noteId,
+            title,
+            content,
+            coverUrl: sharedItem.coverPhotoUrl ?? undefined,
+            isShared: sharedItem.shared === true,
+          };
+        });
 
   return (
     <section>
@@ -248,9 +321,35 @@ export default async function TripnotesPage({ searchParams }: PageProps) {
       {/* List */}
       <div className="my-[100px]">
         <div className="mx-auto w-[430px] md:w-[900px] lg:w-[1370px]">
+          {/* 상단 탭 */}
+          <div className="mb-[24px] flex justify-end">
+            <div className="inline-flex rounded-[999px] bg-[#F3F3F3] p-[4px]">
+              <Link
+                href="/tripnotes?page=0&tab=all"
+                className={`rounded-[999px] px-4 py-2 text-[14px] font-medium ${
+                  currentTab === "all"
+                    ? "bg-white text-[#222222] shadow-sm"
+                    : "text-[#888888]"
+                }`}
+              >
+                전체
+              </Link>
+              <Link
+                href="/tripnotes?page=0&tab=shared"
+                className={`rounded-[999px] px-4 py-2 text-[14px] font-medium ${
+                  currentTab === "shared"
+                    ? "bg-white text-[#222222] shadow-sm"
+                    : "text-[#888888]"
+                }`}
+              >
+                공유됨
+              </Link>
+            </div>
+          </div>
+
           {/* 에러 메시지 */}
           {error && (
-            <div className="mb-6 whitespace-pre-line rounded-[10px] border border-red-200 bg-red-50 p-4 text-sm text-red-600">
+            <div className="mb-6 whitespace-pre-line rounded-[10px] border border-red-2 00 bg-red-50 p-4 text-sm text-red-600">
               {error}
             </div>
           )}
@@ -259,7 +358,9 @@ export default async function TripnotesPage({ searchParams }: PageProps) {
           {!error && cards.length === 0 ? (
             <div className="flex h-[300px] items-center justify-center rounded-[10px] border border-dashed border-[#B0B0B0]">
               <p className="text-[16px] text-[#959595]">
-                아직 작성된 트립노트가 없습니다.
+                {currentTab === "shared"
+                  ? "현재 공유 중인 트립노트가 없습니다."
+                  : "아직 작성된 트립노트가 없습니다."}
               </p>
             </div>
           ) : null}
@@ -276,6 +377,7 @@ export default async function TripnotesPage({ searchParams }: PageProps) {
                     title={n.title}
                     content={n.content}
                     coverUrl={n.coverUrl}
+                    isShared={n.isShared}
                   />
                 ))}
               </div>
@@ -287,7 +389,7 @@ export default async function TripnotesPage({ searchParams }: PageProps) {
                     {/* 이전 */}
                     {hasPrev ? (
                       <Link
-                        href={`/tripnotes?page=${page - 1}`}
+                        href={makePageHref(page - 1)}
                         className="flex h-9 items-center rounded-[999px] border border-[#D0D0D0] px-3 text-[14px] text-[#555555]"
                       >
                         이전
@@ -302,7 +404,7 @@ export default async function TripnotesPage({ searchParams }: PageProps) {
                     <div className="flex items-center gap-1">
                       {Array.from({ length: totalPages }).map((_, idx) => {
                         const isActive = idx === page;
-                        const href = `/tripnotes?page=${idx}`;
+                        const href = makePageHref(idx);
                         return (
                           <Link
                             key={idx}
@@ -322,7 +424,7 @@ export default async function TripnotesPage({ searchParams }: PageProps) {
                     {/* 다음 */}
                     {hasNext ? (
                       <Link
-                        href={`/tripnotes?page=${page + 1}`}
+                        href={makePageHref(page + 1)}
                         className="flex h-9 items-center rounded-[999px] border border-[#D0D0D0] px-3 text-[14px] text-[#555555]"
                       >
                         다음
