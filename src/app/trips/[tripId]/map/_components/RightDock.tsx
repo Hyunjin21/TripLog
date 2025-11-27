@@ -2,7 +2,7 @@
 
 import { usePanelStore } from "../_stores/usePanelStore";
 import DockPanel from "./DockPanel";
-import ChatbotPanel from "./ChatbotPanel";
+import ChatbotPanel from "./chatbot/ChatbotPanel";
 import type { Place } from "@/app/trips/_types/place";
 
 /** ChatbotPanel / MapShell과 공유하는 AI 일정 타입 */

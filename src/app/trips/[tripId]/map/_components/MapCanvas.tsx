@@ -3,20 +3,18 @@
 import {
   useEffect,
   useRef,
-  useState,
-  forwardRef,
   useImperativeHandle,
+  forwardRef,
 } from "react";
+import { useKakaoMapLoader } from "../_lib/useKakaoMapLoader";
+import { attachInfoWindowToMarker } from "../_lib/attachInfoWindowToMarker";
+import type { MarkerInfo } from "../_lib/buildInfoWindowHtml";
+
 
 type LatLng = { lat: number; lng: number };
 
-export type MarkerInfo = {
-  name: string;
-  category?: string;
-  address?: string;
-  status?: string; // 예: "영업 중"
-  hours?: string;  // 예: "09:00 ~ 18:00"
-};
+// 외부에서 쓰기 쉽게 재수출
+export type { MarkerInfo };
 
 export type MapHandle = {
   // 기본 컨트롤
@@ -84,41 +82,11 @@ const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(
   // 🟢 위시리스트 마커
   const wishlistMarkersRef = useRef<any[]>([]);
 
-  const infoRef = useRef<any | null>(null);
+  const overlayRef = useRef<any | null>(null);   
   const clustererRef = useRef<any | null>(null);
-  const [loaded, setLoaded] = useState(false);
 
-  // Kakao SDK 로드
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    if ((window as any).kakao?.maps) {
-      setLoaded(true);
-      return;
-    }
-
-    const existing = document.getElementById("kakao-sdk");
-    if (existing) {
-      (window as any).kakao?.maps?.load?.(() => setLoaded(true));
-      return;
-    }
-
-    const src = `https://dapi.kakao.com/v2/maps/sdk.js?autoload=false&appkey=${process.env.NEXT_PUBLIC_KAKAO_JAVASCRIPT_KEY}&libraries=services,clusterer`;
-    const s = document.createElement("script");
-    s.id = "kakao-sdk";
-    s.src = src;
-    s.async = true;
-    s.onload = () => {
-      (window as any).kakao.maps.load(() => {
-        console.log("[KAKAO] SDK loaded");
-        setLoaded(true);
-      });
-    };
-    s.onerror = (e) => {
-      console.error("[KAKAO] sdk load error", e);
-    };
-    document.head.appendChild(s);
-  }, []);
+  // ✅ Kakao SDK 로딩 상태 (훅)
+  const loaded = useKakaoMapLoader();
 
   // 지도 초기화
   useEffect(() => {
@@ -135,9 +103,11 @@ const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(
     );
     mapRef.current = map;
 
-    // 인포윈도우 인스턴스 하나를 재사용
-    infoRef.current = new kakao.maps.InfoWindow({ zIndex: 3 });
-
+   overlayRef.current = new kakao.maps.CustomOverlay({
+      yAnchor: 1.45,  // 🔥 더 아래로 기준점을 내려서 꼬리가 마커 딱 위에 붙는다
+      xAnchor: 0.525,  // 🔥 중앙 정렬 (왼쪽으로 치우치지 않게)
+      zIndex: 3,
+    });
     // 클러스터러(선택)
     if (useClusterer) {
       clustererRef.current = new kakao.maps.MarkerClusterer({
@@ -167,69 +137,20 @@ const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(
       wishlistMarkersRef.current.forEach((m) => m.setMap(null));
       wishlistMarkersRef.current = [];
 
-      if (infoRef.current) {
-        infoRef.current.close();
-        infoRef.current = null;
-      }
-      mapRef.current = null;
+      if (overlayRef.current) {
+  overlayRef.current.setMap(null);
+  overlayRef.current = null;
+}
+mapRef.current = null;
     };
   }, [loaded, center.lat, center.lng, level, onMapReady, useClusterer]);
 
   // 외부 제어 핸들
   useImperativeHandle(ref, () => {
-    const kakao = (window as any).kakao;
-
-    // ✅ 인포윈도우 HTML 빌더
-    const buildInfoHTML = (info: MarkerInfo) => {
-      return `
-        <div style="
-          padding: 10px 12px;
-          width: 230px;
-          font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-        ">
-          <div style="font-size:15px; font-weight:700; margin-bottom:4px; color:#111827;">
-            ${info.name}
-          </div>
-
-          ${info.category ? `
-          <div style="font-size:13px; color:#6b7280; margin-bottom:4px;">
-            ${info.category}
-          </div>` : ""}
-
-          ${info.address ? `
-          <div style="font-size:13px; color:#4b5563; margin-bottom:6px; line-height:1.4;">
-            ${info.address}
-          </div>` : ""}
-
-          ${info.status ? `
-          <div style="font-size:13px; font-weight:600; color:#059669; margin-bottom:2px;">
-            ${info.status}
-          </div>` : ""}
-
-          ${info.hours ? `
-          <div style="font-size:13px; color:#374151;">
-            ${info.hours}
-          </div>` : ""}
-        </div>
-      `;
-    };
-
-    // ✅ 마커에 클릭 리스너 붙여서 인포윈도우 열기
-    const attachInfoWindow = (marker: any, info?: MarkerInfo) => {
-      if (!kakao || !marker || !info) return;
-
-      kakao.maps.event.addListener(marker, "click", () => {
-        if (!infoRef.current || !mapRef.current) return;
-
-        const html = buildInfoHTML(info);
-        infoRef.current.setContent(html);
-        infoRef.current.open(mapRef.current, marker);
-      });
-    };
-
     return {
       // 기본 컨트롤
       setCenter(p, lvl) {
+        const kakao = (window as any).kakao;
         if (!mapRef.current || !kakao) return;
         if (typeof lvl === "number") mapRef.current.setLevel(lvl);
         mapRef.current.setCenter(new kakao.maps.LatLng(p.lat, p.lng));
@@ -253,6 +174,7 @@ const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(
         markersRef.current = [];
       },
       addMarker(p, info, kind = "search") {
+        const kakao = (window as any).kakao;
         if (!mapRef.current || !kakao) return;
 
         const src =
@@ -272,7 +194,8 @@ const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(
           zIndex,
         });
 
-        attachInfoWindow(marker, info);
+        // 인포윈도우 유틸 사용
+        attachInfoWindowToMarker(kakao, marker, overlayRef, mapRef, info);
 
         markersRef.current.push(marker);
         if (useClusterer && clustererRef.current) {
@@ -280,6 +203,7 @@ const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(
         }
       },
       setMarkers(points, fit = true) {
+        const kakao = (window as any).kakao;
         if (!mapRef.current || !kakao) return;
 
         // 기존 검색/AI 마커들 제거
@@ -302,7 +226,7 @@ const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(
             zIndex: 1,
           });
 
-          attachInfoWindow(marker, p.info);
+          attachInfoWindowToMarker(kakao, marker, overlayRef, mapRef, p.info);
 
           list.push(marker);
         });
@@ -327,6 +251,7 @@ const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(
         wishlistMarkersRef.current = [];
       },
       addWishlistMarker(p, info) {
+        const kakao = (window as any).kakao;
         if (!mapRef.current || !kakao) return;
 
         const image = new kakao.maps.MarkerImage(
@@ -342,11 +267,12 @@ const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(
           zIndex: 2, // 🟢 위시 마커는 항상 위
         });
 
-        attachInfoWindow(marker, info);
+        attachInfoWindowToMarker(kakao, marker, overlayRef, mapRef, info);
 
         wishlistMarkersRef.current.push(marker);
       },
       setWishlistMarkers(points, fit = true) {
+        const kakao = (window as any).kakao;
         if (!mapRef.current || !kakao) return;
 
         // 기존 위시 마커 제거
@@ -367,7 +293,7 @@ const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(
             zIndex: 2,
           });
 
-          attachInfoWindow(marker, p.info);
+          attachInfoWindowToMarker(kakao, marker, overlayRef, mapRef, p.info);
 
           wishlistMarkersRef.current.push(marker);
         });
@@ -383,6 +309,7 @@ const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(
 
       // 공통
       fitBounds(points) {
+        const kakao = (window as any).kakao;
         if (!mapRef.current || !kakao || points.length === 0) return;
         const bounds = new kakao.maps.LatLngBounds();
         points.forEach((p) =>
@@ -391,12 +318,13 @@ const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(
         mapRef.current.setBounds(bounds);
       },
       openInfoWindow(p, html) {
-        if (!mapRef.current || !infoRef.current || !kakao) return;
-        infoRef.current.setContent(html);
-        infoRef.current.setPosition(
+        const kakao = (window as any).kakao;
+        if (!mapRef.current || !overlayRef.current || !kakao) return;
+        overlayRef.current.setContent(html);
+        overlayRef.current.setPosition(
           new kakao.maps.LatLng(p.lat, p.lng)
         );
-        infoRef.current.open(mapRef.current);
+        overlayRef.current.open(mapRef.current);
       },
     };
   });

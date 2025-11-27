@@ -4,8 +4,8 @@ import { useCallback, useMemo, useRef, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePanelStore } from "../_stores/usePanelStore";
 import DockPanel from "./DockPanel";
-import SearchPanel from "./SearchPanel";
-import WishlistPanel from "./WishlistPanel";
+import SearchPanel from "./search/SearchPanel";
+import WishlistPanel from "./wishlist/WishlistPanel";
 import {
   getWishlistPlaces,
   addWishlistPlace,
