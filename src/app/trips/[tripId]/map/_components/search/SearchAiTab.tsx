@@ -149,18 +149,13 @@ export default function SearchAiTab({
                       className="h-14 w-14 rounded-md object-cover"
                     />
                   ) : (
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                    >
-                      <path
-                        d="M13 3L4 14h6l-1 7 9-11h-6l1-7z"
-                        stroke="currentColor"
-                        strokeWidth="1.4"
-                      />
-                    </svg>
+                    <Image
+                        src="/icons/small_logo_Icon.png"   
+                        alt="기본 이미지"
+                        width={100}
+                        height={100}
+                        className="h-14 w-14 rounded-md object-contain opacity-80"
+                    />
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
