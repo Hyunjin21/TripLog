@@ -117,6 +117,7 @@ export default function MapShell({ tripId, tripTitle, travelDate }: Props) {
           name: p.name,
           category: p.category,
           address: p.address,
+          thumbnailUrl: p.thumbnailUrl, 
           // status, hours를 Place에 추가하면 여기서 연결하면 됨
         },
       }));
@@ -143,6 +144,28 @@ export default function MapShell({ tripId, tripTitle, travelDate }: Props) {
       tick();
     });
   }
+
+  // function handleCreateTodayNote(items: Place[]) {
+  //   // 1) 장소 리스트를 세션에 저장
+  //   if (typeof window !== "undefined") {
+  //     const payload = items.map((p) => ({
+  //       id: p.id,
+  //       name: p.name,
+  //       address: p.address,
+  //       category: p.category,
+  //       lat: p.lat,
+  //       lng: p.lng,
+  //       thumbnailUrl: p.thumbnailUrl,
+  //     }));
+
+  //     const key = `triplog:tripnote:${tripId}:${travelDate}`;
+  //     sessionStorage.setItem(key, JSON.stringify(payload));
+  //     // 필요하면 사용 후 삭제도 가능 (작성 완료 시)
+  //   }
+
+  //   // 2) 트립노트 작성 페이지로 이동 (예: /trips/[tripId]/notes/new)
+  //   router.push(`/trips/${tripId}/notes/new?travelDate=${travelDate}`);
+  // }
 
   function handleCreateTodayNote(items: Place[]) {
   if (typeof window !== "undefined") {
@@ -208,6 +231,7 @@ export default function MapShell({ tripId, tripTitle, travelDate }: Props) {
             name: p.name,
             category: p.category,
             address: p.address,
+            thumbnailUrl: p.thumbnailUrl,
           },
         }));
 
@@ -237,6 +261,7 @@ export default function MapShell({ tripId, tripTitle, travelDate }: Props) {
         name: p.name,
         category: p.category,
         address: p.address,
+        thumbnailUrl: p.thumbnailUrl,
       },
       "search" // 🔵 검색 마커
     );

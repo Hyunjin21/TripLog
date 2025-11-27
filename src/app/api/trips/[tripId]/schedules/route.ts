@@ -66,19 +66,29 @@ export async function GET(
   const me = await getAuthUser(req);
   if (!me) return NextResponse.json({ message: "로그인이 필요합니다." }, { status: 401 });
 
-  const search = new URL(req.url).search;
+  const originalUrl = new URL(req.url);
+  const searchParams = new URLSearchParams(originalUrl.search);
+  searchParams.set("tripId", tripId); // ✅ 백엔드가 요구하는 tripId 파라미터
+
   const headers = buildAuthHeaders(req, me);
 
   try {
-    const res = await fetch(`${API_BASE_URL}/api/trips/${tripId}/schedules${search}`, {
+    const backendUrl = `${API_BASE_URL}/api/trips/${tripId}/schedules?${searchParams.toString()}`;
+    console.log("[schedules proxy] →", backendUrl);
+
+    const res = await fetch(backendUrl, {
       method: "GET",
       headers,
       cache: "no-store",
     });
 
     const text = await res.text();
-    let json = null;
-    try { json = text ? JSON.parse(text) : null; } catch { json = text; }
+    let json: any = null;
+    try {
+      json = text ? JSON.parse(text) : null;
+    } catch {
+      json = text;
+    }
 
     return NextResponse.json(json, { status: res.status });
   } catch (e) {
