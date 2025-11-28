@@ -19,6 +19,7 @@ type AIScheduleItem = {
 
 type RightDockProps = {
   tripId: string;
+  tripTitle: string; 
   travelDate: string;           // 🔁 date → travelDate
   candidates: Place[];
 
@@ -31,23 +32,28 @@ type RightDockProps = {
 
   /** ✅ 일정 확정 후 상위(MapShell)의 todayItems를 다시 불러오고 싶을 때 */
   onSchedulesApplied?: () => void;
+  setDrawingSchedule?: (loading: boolean) => void;
+  
 };
 
 export default function RightDock({
   tripId,
+  tripTitle,
   travelDate,
   candidates,
   todayItems,
   onTodayItemsChange,
   onScheduleFromAI,
   onSchedulesApplied,
+  setDrawingSchedule,
+  
 }: RightDockProps) {
   const { panels, toggle } = usePanelStore();
 
   return (
     <DockPanel
       side="right"
-      tabTop={64}
+      tabTop={200}
       width={panels.chatbot.width}
       open={panels.chatbot.open}
       label="AI"
@@ -55,6 +61,7 @@ export default function RightDock({
     >
       <ChatbotPanel
         tripId={tripId}
+        tripTitle={tripTitle}
         travelDate={travelDate}
         candidates={candidates}
         onScheduleFromAI={onScheduleFromAI}

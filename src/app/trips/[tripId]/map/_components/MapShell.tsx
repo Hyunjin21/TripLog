@@ -58,6 +58,9 @@ export default function MapShell({ tripId, tripTitle, travelDate }: Props) {
   const [wishlistPlaces, setWishlistPlaces] = useState<Place[]>([]);
   const [todayItems, setTodayItems] = useState<Place[]>([]);
 
+  const [drawingSchedule, setDrawingSchedule] = useState(false);
+
+
   // 🔥 AI 일정 애니메이션 세션 id (새 일정이 오면 이전 애니메이션 중단용)
   const animationIdRef = useRef(0);
 
@@ -203,27 +206,6 @@ export default function MapShell({ tripId, tripTitle, travelDate }: Props) {
     });
   }
 
-  // function handleCreateTodayNote(items: Place[]) {
-  //   // 1) 장소 리스트를 세션에 저장
-  //   if (typeof window !== "undefined") {
-  //     const payload = items.map((p) => ({
-  //       id: p.id,
-  //       name: p.name,
-  //       address: p.address,
-  //       category: p.category,
-  //       lat: p.lat,
-  //       lng: p.lng,
-  //       thumbnailUrl: p.thumbnailUrl,
-  //     }));
-
-  //     const key = `triplog:tripnote:${tripId}:${travelDate}`;
-  //     sessionStorage.setItem(key, JSON.stringify(payload));
-  //     // 필요하면 사용 후 삭제도 가능 (작성 완료 시)
-  //   }
-
-  //   // 2) 트립노트 작성 페이지로 이동 (예: /trips/[tripId]/notes/new)
-  //   router.push(`/trips/${tripId}/notes/new?travelDate=${travelDate}`);
-  // }
 
   function handleCreateTodayNote(items: Place[]) {
     if (typeof window !== "undefined") {
@@ -343,69 +325,77 @@ export default function MapShell({ tripId, tripTitle, travelDate }: Props) {
     }
   }
 
-  // ④ SSE로 받은 일정 → 지도에 마커 "순차적으로" 표시 (🔴 AI 마커, 미리보기 용)
   function handleScheduleFromAI(items: AIScheduleItem[]) {
-    const map = mapRef.current;
-    if (!map) return;
+  const map = mapRef.current;
+  if (!map) return;
 
-    const valid = items
-      .filter(
-        (i) =>
-          typeof i.lat === "number" &&
-          typeof i.lng === "number" &&
-          !Number.isNaN(i.lat) &&
-          !Number.isNaN(i.lng)
-      )
-      .sort((a, b) => (a.visitOrder ?? 0) - (b.visitOrder ?? 0))
-      .map((i) => ({
-        lat: i.lat,
-        lng: i.lng,
-        info: {
-          name: `${i.visitOrder}. ${i.placeName}`,
-        },
-      }));
+  const valid = items
+    .filter(
+      (i) =>
+        typeof i.lat === "number" &&
+        typeof i.lng === "number" &&
+        !Number.isNaN(i.lat) &&
+        !Number.isNaN(i.lng)
+    )
+    .sort((a, b) => (a.visitOrder ?? 0) - (b.visitOrder ?? 0))
+    .map((i) => ({
+      lat: i.lat,
+      lng: i.lng,
+      info: {
+        name: `${i.visitOrder}. ${i.placeName}`,
+      },
+    }));
 
-    if (!valid.length) return;
+  if (!valid.length) return;
 
-    // 이전 검색/AI 마커 제거
-    map.clearMarkers();
+  // ✅ 여기서 로딩 ON
+  setDrawingSchedule(true);
 
-    // 🔹 1) 전체 동선 기준으로 한 번 줌 아웃해서 "모든 마커가 보이는 상태" 만들기
-    const boundsPoints = valid.map((p) => ({ lat: p.lat, lng: p.lng }));
-    map.fitBounds(boundsPoints);
+  // 이전 검색/AI 마커 제거
+  map.clearMarkers();
 
-    // 새 애니메이션 세션 id
-    const myId = ++animationIdRef.current;
+  // 🔹 1) 전체 동선 기준으로 카메라
+  const boundsPoints = valid.map((p) => ({ lat: p.lat, lng: p.lng }));
+  map.fitBounds(boundsPoints);
 
-    // 🔹 2) 순차적으로 마커를 찍되, 찍을 때마다 다시 전체 bounds 맞춰주기
-    (async () => {
-      const visited: { lat: number; lng: number }[] = [];
+  const myId = ++animationIdRef.current;
 
-      for (const p of valid) {
-        if (!mapRef.current || animationIdRef.current !== myId) return;
+  (async () => {
+    const visited: { lat: number; lng: number }[] = [];
 
-        visited.push({ lat: p.lat, lng: p.lng });
-
-        mapRef.current.addMarker(
-          { lat: p.lat, lng: p.lng },
-          p.info,
-          "ai" // 🔴 챗봇 일정 마커
-        );
-
-        // 전체 경로가 항상 화면에 보이도록
-        mapRef.current.fitBounds(boundsPoints);
-
-        await sleep(700);
+    for (const p of valid) {
+      if (!mapRef.current || animationIdRef.current !== myId) {
+        // 🔻 애니메이션이 중간에 끊겼을 때도 OFF
+        setDrawingSchedule(false);
+        return;
       }
-    })();
-  }
+
+      visited.push({ lat: p.lat, lng: p.lng });
+
+      mapRef.current.addMarker(
+        { lat: p.lat, lng: p.lng },
+        p.info,
+        "ai" // 🔴 챗봇 일정 마커
+      );
+
+      mapRef.current.fitBounds(boundsPoints);
+
+      await sleep(700);
+    }
+
+    // ✅ 모든 마커 찍기 끝 → 로딩 OFF
+    setDrawingSchedule(false);
+  })();
+}
+
+
 
   return (
     <main className="relative h-[calc(100vh)] w-full overflow-hidden">
       <div className="absolute inset-0">
         <MapCanvas
           ref={mapRef}
-          center={{ lat: 37.4979, lng: 127.0276 }} // 강남역
+          center={{ lat: 37.4021, lng: 127.1087 }} // 강남역
           level={5}
         />
       </div>
@@ -425,13 +415,38 @@ export default function MapShell({ tripId, tripTitle, travelDate }: Props) {
 
       <RightDock
         tripId={tripId}
+        tripTitle={tripTitle}   
         travelDate={travelDate}
         candidates={aiCandidates}
         todayItems={todayItems}
         onTodayItemsChange={setTodayItems}
         onScheduleFromAI={handleScheduleFromAI}
         onSchedulesApplied={fetchTodaySchedules} // 🔥 일정 확정 후 오늘 일정 다시 불러오기
+        setDrawingSchedule={setDrawingSchedule}
       />
+
+
+      {drawingSchedule && (
+      <div className="absolute inset-0 flex items-center justify-center z-[9999] pointer-events-none">
+    <div
+      className="
+        flex flex-col items-center
+        px-6 py-5
+        rounded-2xl bg-white
+        shadow-[0_4px_12px_rgba(0,0,0,0.25)]  /* 🔥 회색 그림자 강조 */
+        border border-gray-300               /* 테두리는 거의 안 보이게 */
+        text-base font-semibold text-[#008CFF]
+        text-center leading-relaxed
+        gap-3
+      "
+    >
+      {/* 🔵 스피너 */}
+      <div className="w-6 h-6 border-4 border-[#008CFF] border-t-transparent rounded-full animate-spin"></div>
+
+      지도에 일정을 그리는 중이에요... ✨
+    </div>
+  </div>
+    )}
     </main>
   );
 }

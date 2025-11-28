@@ -12,6 +12,8 @@ import {
   deleteWishlistItem,
 } from "../_lib/wishlistApi";
 import type { Place } from "@/app/trips/_types/place";
+import AlertModal from "@/components/common/MapAlertModal";
+
 
 type LeftDockProps = {
   tripId: string;
@@ -45,17 +47,23 @@ export default function LeftDock({
   onAIRecommend,
   onAskAIFromWishlist,
   onWishlistChange,
-  onCreateTodayNote,   
+  onCreateTodayNote,
 }: LeftDockProps) {
   const { panels, toggle } = usePanelStore();
 
   const [searchText, setSearchText] = useState("");
   const [searchResults, setSearchResults] = useState<Place[]>([]);
 
-  // ✅ 위시리스트 상태만 이 컴포넌트가 관리
+  // ✅ 위시리스트 상태
   const [wishlistItems, setWishlistItems] = useState<Place[]>([]);
   const [mounted, setMounted] = useState(false);
   const [aiCandidates, setAiCandidates] = useState<Place[]>([]);
+
+  // ✅ "이미 담긴 장소" 모달 상태
+  const [duplicateModalOpen, setDuplicateModalOpen] = useState(false);
+  const [duplicatePlaceName, setDuplicatePlaceName] = useState<string | null>(
+    null
+  );
 
   // ✅ 위시리스트 초기 로딩
   useEffect(() => {
@@ -101,27 +109,29 @@ export default function LeftDock({
   };
 
   const addToWishlist = async (place: Place) => {
-  const tid = Number(tripId);
-  if (!tid) return;
+    const tid = Number(tripId);
+    if (!tid) return;
 
-  const alreadyExists = wishlistItems.some((p) => p.id === place.id);
-  if (alreadyExists) {
-    alert("이미 위시리스트에 추가된 장소예요 😊");
-    return;
-  }
+    const alreadyExists = wishlistItems.some((p) => p.id === place.id);
+    if (alreadyExists) {
+      // 🔔 기존 alert 대신 모달 오픈
+      setDuplicatePlaceName(place.name);
+      setDuplicateModalOpen(true);
+      return;
+    }
 
-  try {
-    await addWishlistPlace(tid, place);
+    try {
+      await addWishlistPlace(tid, place);
 
-    // ✅ 추가 후에는 항상 백엔드 기준으로 새로 가져와서
-    //    wishlistItemId까지 포함된 최신 목록으로 덮어쓰기
-    const fresh = await getWishlistPlaces(tid);
-    setWishlistItems(fresh);
-  } catch (e) {
-    console.error("[wishlist add error]", e);
-    alert("위시리스트 추가에 실패했어요 🥲");
-  }
-};
+      // ✅ 추가 후에는 항상 백엔드 기준으로 새로 가져와서
+      //    wishlistItemId까지 포함된 최신 목록으로 덮어쓰기
+      const fresh = await getWishlistPlaces(tid);
+      setWishlistItems(fresh);
+    } catch (e) {
+      console.error("[wishlist add error]", e);
+      alert("위시리스트 추가에 실패했어요 🥲");
+    }
+  };
 
   // 🔍 검색
   const abortRef = useRef<AbortController | null>(null);
@@ -226,7 +236,13 @@ export default function LeftDock({
     <div className="fixed left-0 top-0 z-[10000] pointer-events-none">
       <button
         onClick={() => toggle("search")}
-        className="pointer-events-auto px-3 py-2 text-sm bg-white shadow border rounded-r"
+        className="pointer-events-auto px-2 py-2 text-sm
+                   bg-[#008CFF] text-white
+                   shadow-md
+                   border border-transparent
+                   rounded-r-md
+                   hover:bg-[#0077d6]
+                   transition-colors"
         style={{
           position: "absolute",
           top: 0,
@@ -236,9 +252,16 @@ export default function LeftDock({
       >
         검색
       </button>
+
       <button
         onClick={() => toggle("wishlist")}
-        className="pointer-events-auto px-3 py-2 text-sm bg-white shadow border rounded-r"
+        className="pointer-events-auto px-2 py-2 text-sm
+                   bg-[#008CFF] text-white
+                   shadow-md
+                   border border-transparent
+                   rounded-r-md
+                   hover:bg-[#0077d6]
+                   transition-colors"
         style={{
           position: "absolute",
           top: 64,
@@ -292,13 +315,31 @@ export default function LeftDock({
               onAskAI={(places) => {
                 onAskAIFromWishlist?.(places);
               }}
-              onCreateTodayNote={onCreateTodayNote}        // ✅ 여기 한 줄만 추가
+              onCreateTodayNote={onCreateTodayNote}
             />
           </DockPanel>
         </div>
       </div>
 
       {mounted && createPortal(tabRail, document.body)}
+
+      {/* 🔔 이미 담긴 장소 알림 모달 */}
+      {mounted && (
+        <AlertModal
+          open={duplicateModalOpen}
+          type="alert"
+          title="이미 담긴 장소예요"
+          description={
+            duplicatePlaceName
+              ? `“${duplicatePlaceName}”는 이미 위시리스트에 있어요!`
+              : "이미 위시리스트에 담긴 장소예요 😊"
+          }
+          onClose={() => {
+            setDuplicateModalOpen(false);
+            setDuplicatePlaceName(null);
+          }}
+        />
+      )}
     </>
   );
 }

@@ -1,16 +1,22 @@
 "use client";
 
-import {
-  useState,
-  useRef,
-  useEffect,
-  useCallback,
-} from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import type { Place } from "@/app/trips/_types/place";
+<<<<<<< HEAD
+<<<<<<< HEAD
+import AlertModal from "@/components/common/MapAlertModal"; // 경로 다르면 여기만 바꿔줘
+=======
+import AlertModal from "@/components/common/AlertModal"; // 경로 다르면 여기만 바꿔줘
+=======
+import AlertModal from "@/components/common/MapAlertModal"; // 경로 다르면 여기만 바꿔줘
+>>>>>>> e78d77b (♻️ refactor: 모달창 AlertModal -> MapAlertModal로 변경)
+
+>>>>>>> 0fbd01e (✨ feat: 공통 모달 적용으로 UI 일관서 향상)
 
 type Message = {
-  role: "user" | "ai";
+  role: "user" | "ai" | "system";
   text: string;
+  kind?: "schedule-confirm";
 };
 
 type ConversationInitResponse = {
@@ -36,18 +42,23 @@ export type AIScheduleItem = {
 
 type ChatbotPanelProps = {
   tripId: string;
+  tripTitle: string;
   travelDate: string; // ✅ apply-schedules 에 보낼 날짜
   candidates: Place[];
-
   /** 스트림 안의 일정 JSON을 파싱해서 넘겨줌 (지도 마커 용) */
   onScheduleFromAI?: (items: AIScheduleItem[]) => void;
-
   /** 일정 확정 후 상위에서 오늘 일정 다시 불러오고 싶을 때 (옵션) */
   onSchedulesApplied?: () => void;
 };
 
+type PendingSchedule = {
+  items: AIScheduleItem[];
+  aiMessageId: number | null;
+};
+
 export default function ChatbotPanel({
   tripId,
+  tripTitle,
   travelDate,
   candidates,
   onScheduleFromAI,
@@ -59,16 +70,38 @@ export default function ChatbotPanel({
   const [conversationId, setConversationId] = useState<number | null>(null);
   const [initializing, setInitializing] = useState(false);
 
-  // ✅ 마지막으로 파싱에 성공한 일정 + 그걸 확정 중인지
-  const [lastScheduleItems, setLastScheduleItems] = useState<AIScheduleItem[] | null>(null);
+  // ✅ 마지막으로 파싱된 일정 (지도 마커용)
+  const [lastScheduleItems, setLastScheduleItems] = useState<
+    AIScheduleItem[] | null
+  >(null);
+
+  // ✅ “방금 일정” 확정 후보 (system 안내줄에 연결)
+  const [pendingSchedule, setPendingSchedule] =
+    useState<PendingSchedule | null>(null);
   const [applying, setApplying] = useState(false);
+
+<<<<<<< HEAD
+  const [pendingScheduleIndex, setPendingScheduleIndex] =
+  useState<number | null>(null);
+
+  const [alertOpen, setAlertOpen] = useState(false);
+  const [alertMessage, setAlertMessage] = useState("");
+=======
+  const [alertOpen, setAlertOpen] = useState(false);      
+  const [alertMessage, setAlertMessage] = useState("");   
+
+>>>>>>> 0fbd01e (✨ feat: 공통 모달 적용으로 UI 일관서 향상)
 
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  // 🔁 일정 한 번만 적용하기 위한 ref
-  const scheduleAppliedRef = useRef(false);
+  // 한 스트림에서 일정 한 번만 파싱하기 위한 ref
+  const scheduleParsedRef = useRef(false);
   const eventSourceRef = useRef<EventSource | null>(null);
   const aiIndexRef = useRef<number | null>(null);
+  const fullTextRef = useRef("");
+
+  // DONE 시점에 사용할 “이번 스트림에서의 일정”
+  const latestScheduleItemsRef = useRef<AIScheduleItem[] | null>(null);
 
   // 새 메시지가 생기면 아래로 스크롤
   useEffect(() => {
@@ -106,7 +139,7 @@ export default function ChatbotPanel({
         }
       }
 
-      // 3️⃣ fallback: `{...}, {...}, {...}` 나열된 형태
+      // 3️⃣ fallback: {...}, {...}, {...} 나열된 형태
       const objectMatches = target.match(/\{[\s\S]*?\}/g);
       if (!objectMatches || objectMatches.length === 0) return null;
 
@@ -114,7 +147,6 @@ export default function ChatbotPanel({
       for (const m of objectMatches) {
         try {
           const obj = JSON.parse(m) as AIScheduleItem;
-          // 최소한 visitOrder, lat, lng 있는 것만 일정으로 인정
           if (
             typeof obj.visitOrder === "number" &&
             typeof obj.lat === "number" &&
@@ -141,6 +173,10 @@ export default function ChatbotPanel({
     setMessages([]);
     setConversationId(null);
     setLastScheduleItems(null);
+    setPendingSchedule(null);
+    setPendingScheduleIndex(null);
+    latestScheduleItemsRef.current = null;
+    scheduleParsedRef.current = false;
 
     // 이전 스트림 있으면 종료
     if (eventSourceRef.current) {
@@ -164,9 +200,7 @@ export default function ChatbotPanel({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
-          body: JSON.stringify({
-            selectedWishlistIds: wishlistIds,
-          }),
+          body: JSON.stringify({ selectedWishlistIds: wishlistIds }),
         });
 
         if (!res.ok) {
@@ -175,15 +209,13 @@ export default function ChatbotPanel({
           setMessages([
             {
               role: "ai",
-              text:
-                "AI 대화 세션을 생성하는 데 실패했어요. 잠시 후 다시 시도해 주세요 😢",
+              text: "AI 대화 세션을 생성하는 데 실패했어요. 잠시 후 다시 시도해 주세요 😢",
             },
           ]);
           return;
         }
 
         const data: ConversationInitResponse = await res.json();
-
         if (data.conversationId === undefined || data.conversationId === null) {
           console.warn("[AI] conversationId가 응답에 없어요:", data);
         } else {
@@ -204,8 +236,7 @@ export default function ChatbotPanel({
         setMessages([
           {
             role: "ai",
-            text:
-              "AI와의 대화를 시작하는 데 실패했어요. 네트워크 상태를 확인해 주세요 😢",
+            text: "AI와의 대화를 시작하는 데 실패했어요. 네트워크 상태를 확인해 주세요 😢",
           },
         ]);
       } finally {
@@ -219,7 +250,6 @@ export default function ChatbotPanel({
   // 🧠 특정 대화(conversation)의 "마지막 AI 메시지 id" 가져오기
   async function fetchLastAiMessageId(): Promise<number | null> {
     if (!conversationId) return null;
-
     try {
       const res = await fetch(
         `/api/trips/${tripId}/ai/conversations/${conversationId}`,
@@ -238,7 +268,7 @@ export default function ChatbotPanel({
         return null;
       }
 
-      const data = await res.json() as {
+      const data = (await res.json()) as {
         messages?: { id: number; role: string; content: string }[];
       };
 
@@ -246,7 +276,6 @@ export default function ChatbotPanel({
         (m) => m.role === "AI"
       );
       if (aiMessages.length === 0) return null;
-
       const last = aiMessages[aiMessages.length - 1];
       return last.id;
     } catch (err) {
@@ -255,19 +284,21 @@ export default function ChatbotPanel({
     }
   }
 
-  // ✅ "이 일정으로 확정하기" 버튼 클릭
+  // ✅ "이 일정으로 확정하기" (system 안내줄용)
   async function handleApplySchedule() {
-    if (!conversationId || !lastScheduleItems || !travelDate) return;
+    if (!conversationId || !pendingSchedule || !travelDate) return;
 
     setApplying(true);
     try {
-      const aiMessageId = await fetchLastAiMessageId();
+      const aiMessageId =
+        pendingSchedule.aiMessageId ?? (await fetchLastAiMessageId());
+
       if (!aiMessageId) {
         alert("일정을 포함한 AI 메시지를 찾지 못했어요 😢");
         return;
       }
 
-      const wishlistIds = lastScheduleItems
+      const wishlistIds = pendingSchedule.items
         .map((i) => i.wishlistId)
         .filter((id): id is number => typeof id === "number");
 
@@ -275,8 +306,9 @@ export default function ChatbotPanel({
         travelDate,
         aiMessageId,
       };
+
       if (wishlistIds.length > 0) {
-        body.wishListIds = wishlistIds; // 🔥 백엔드 스펙에 맞게 key 이름 확인 (wishListIds / wishlistIds)
+        body.wishListIds = wishlistIds; // 🔥 백엔드 스펙 확인
       }
 
       const res = await fetch(
@@ -299,7 +331,13 @@ export default function ChatbotPanel({
         return;
       }
 
-      alert("오늘 일정이 확정되었어요! 🎉");
+      setAlertMessage("오늘 일정이 확정되었어요! 🎉");
+      setAlertOpen(true);
+<<<<<<< HEAD
+      setPendingSchedule(null); // 확정 완료 후 안내 줄 비우기
+=======
+      // alert("오늘 일정이 확정되었어요! 🎉");
+>>>>>>> 0fbd01e (✨ feat: 공통 모달 적용으로 UI 일관서 향상)
       onSchedulesApplied?.();
     } catch (err) {
       console.error("[APPLY SCHEDULES ERROR]", err);
@@ -323,10 +361,16 @@ export default function ChatbotPanel({
     setMessages((prev) => [...prev, userMsg]);
     setInput("");
     setSending(true);
-    scheduleAppliedRef.current = false;
-    setLastScheduleItems(null); // 새 요청 시작했으니 이전 일정은 초기화
 
-    // 혹시 이전 스트림 열려 있으면 닫기
+    // 새 요청 시작 → 이전 일정/확정 후보 초기화
+    scheduleParsedRef.current = false;
+    latestScheduleItemsRef.current = null;
+    setPendingSchedule(null);
+    setPendingScheduleIndex(null);
+    setLastScheduleItems(null);
+    fullTextRef.current = "";
+
+    // 이전 스트림 닫기
     if (eventSourceRef.current) {
       eventSourceRef.current.close();
       eventSourceRef.current = null;
@@ -340,11 +384,10 @@ export default function ChatbotPanel({
       const es = new EventSource(url, { withCredentials: true });
       eventSourceRef.current = es;
 
-      let fullText = "";
       let aiText = "";
 
       // 먼저 빈 AI 말풍선 하나 추가하고 index 기억
-      setMessages((prev) => {
+      setMessages((prev): Message[] => {
         const idx = prev.length;
         aiIndexRef.current = idx;
         return [...prev, { role: "ai", text: "" }];
@@ -358,30 +401,54 @@ export default function ChatbotPanel({
             index: number;
             text: string;
           };
-
           const chunk = parsed.text ?? "";
-          fullText += chunk;
-          aiText += chunk;
 
-          // 1) 채팅창에 실시간으로 글자 붙이기
-          setMessages((prev) => {
-            if (prev.length === 0) return prev;
-            const copy = [...prev];
-            const idx =
-              aiIndexRef.current != null
-                ? aiIndexRef.current
-                : copy.length - 1;
-            copy[idx] = { ...copy[idx], text: aiText };
-            return copy;
-          });
+          // JSON 파싱용 전체 텍스트는 그대로 누적
+          fullTextRef.current += chunk;
 
-          // 2) 일정 JSON이 보이면 한 번만 콜백 호출 + lastScheduleItems 저장
-          if (!scheduleAppliedRef.current && onScheduleFromAI) {
-            const items = extractScheduleItems(fullText);
+          // 화면에 보일 텍스트에서 JSON/쉼표 덩어리는 제거
+          let safeChunk = chunk;
+
+          // 1) visitOrder 같은 일정 JSON이 들어간 chunk는 UI에서 숨김
+          if (/"visitOrder"\s*:/.test(safeChunk)) {
+            safeChunk = "";
+          }
+          // 2) 대체로 JSON/배열 형태만 있는 chunk도 숨김
+          if (/^[\s\[\]\{\}",0-9:.\-]+$/.test(safeChunk)) {
+            safeChunk = "";
+          }
+          // 3) 남은 게 쉼표/공백만이면 버리기
+          if (/^[\s,]+$/.test(safeChunk)) {
+            safeChunk = "";
+          }
+
+          if (safeChunk) {
+            aiText += safeChunk;
+
+            // 채팅창에 실시간으로 글자 붙이기 (JSON 제거된 상태)
+            setMessages((prev): Message[] => {
+              if (prev.length === 0) return prev;
+              const copy = [...prev];
+              const idx =
+                aiIndexRef.current != null
+                  ? aiIndexRef.current
+                  : copy.length - 1;
+              const current = copy[idx];
+              copy[idx] = {
+                ...current,
+                text: aiText,
+              };
+              return copy;
+            });
+          }
+
+          // 일정 JSON 파싱 (한 번만)
+          if (!scheduleParsedRef.current && onScheduleFromAI) {
+            const items = extractScheduleItems(fullTextRef.current);
             if (items && items.length > 0) {
-              scheduleAppliedRef.current = true;
-              console.log("[DEBUG] onScheduleFromAI items =", items);
+              scheduleParsedRef.current = true;
               onScheduleFromAI(items);
+              latestScheduleItemsRef.current = items;
               setLastScheduleItems(items);
             }
           }
@@ -391,10 +458,91 @@ export default function ChatbotPanel({
       });
 
       // 🔚 백엔드가 보내는 event: DONE 처리
-      es.addEventListener("DONE", () => {
+      es.addEventListener("DONE", async () => {
         es.close();
         eventSourceRef.current = null;
         setSending(false);
+
+        // 마지막 AI 메시지 문장 끝에 달린 찌꺼기 정리
+        setMessages((prev): Message[] => {
+          if (!prev.length) return prev;
+          const copy = [...prev];
+          const idx =
+            aiIndexRef.current != null ? aiIndexRef.current : copy.length - 1;
+          const msg = copy[idx];
+          if (msg && msg.role === "ai") {
+            copy[idx] = {
+              ...msg,
+              text: msg.text.replace(/[,.\s]+$/, "").trimEnd(),
+            };
+          }
+          return copy;
+        });
+
+        // ✅ 이번 스트림에서 일정이 파싱되었다면 → system 안내줄 생성
+      //   const items = latestScheduleItemsRef.current;
+      //   if (items && items.length > 0) {
+      //     try {
+      //       const aiMessageId = await fetchLastAiMessageId();
+      //       setPendingSchedule({
+      //         items,
+      //         aiMessageId,
+      //       });
+      //     } catch (err) {
+      //       console.warn("[DONE] fetchLastAiMessageId error", err);
+      //       setPendingSchedule({
+      //         items,
+      //         aiMessageId: null,
+      //       });
+      //     } finally {
+      //       latestScheduleItemsRef.current = null;
+      //     }
+
+      //     setMessages((prev) => [
+      //       ...prev,
+      //       {
+      //         role: "system",
+      //         kind: "schedule-confirm",
+      //         text: "방금 생성된 일정을 오늘 일정으로 확정할까요?",
+      //       },
+      //     ]);
+      //   }
+      // });
+
+      // ✅ 이번 스트림에서 일정이 파싱되었다면 → system 안내줄 생성
+const items = latestScheduleItemsRef.current;
+if (items && items.length > 0) {
+  let aiMessageId: number | null = null;
+
+  try {
+    aiMessageId = await fetchLastAiMessageId();
+  } catch (err) {
+    console.warn("[DONE] fetchLastAiMessageId error", err);
+  } finally {
+    latestScheduleItemsRef.current = null;
+  }
+
+  // 확정 후보 저장
+  setPendingSchedule({
+    items,
+    aiMessageId,
+  });
+
+  // system 메시지 추가 + 그 메시지의 index 기억
+  setMessages((prev) => {
+    const index = prev.length; // 새로 추가될 system 메시지 인덱스
+    setPendingScheduleIndex(index);
+
+    return [
+      ...prev,
+      {
+        role: "system",
+        kind: "schedule-confirm",
+        text: "방금 생성된 일정을 오늘 일정으로 확정할까요?",
+      },
+    ];
+  });
+}
       });
 
       es.onerror = (err) => {
@@ -403,14 +551,12 @@ export default function ChatbotPanel({
         eventSourceRef.current = null;
         setSending(false);
 
-        // 그래도 뭔가 쌓인 게 없으면 에러 메시지 추가
         if (!aiText) {
           setMessages((prev) => [
             ...prev,
             {
               role: "ai",
-              text:
-                "AI 응답 스트리밍 중 오류가 발생했어요. 잠시 후 다시 시도해 주세요 😢",
+              text: "AI 응답 스트리밍 중 오류가 발생했어요. 잠시 후 다시 시도해 주세요 😢",
             },
           ]);
         }
@@ -422,8 +568,7 @@ export default function ChatbotPanel({
         ...prev,
         {
           role: "ai",
-          text:
-            "네트워크 오류로 AI 응답을 가져오지 못했어요. 잠시 후 다시 시도해 주세요 😢",
+          text: "네트워크 오류로 AI 응답을 가져오지 못했어요. 잠시 후 다시 시도해 주세요 😢",
         },
       ]);
     }
@@ -436,24 +581,12 @@ export default function ChatbotPanel({
           AI 여행 플래너
         </h2>
         <p className="mt-1 text-[11px] text-gray-500 text-center">
-          Trip #{tripId} · 선택된 장소 {candidates.length}곳
+          {tripTitle} · 선택된 장소 {candidates.length}곳
         </p>
         {initializing && (
           <p className="mt-1 text-[11px] text-blue-500 text-center">
             위시리스트를 분석해서 대화를 준비 중이에요...
           </p>
-        )}
-
-        {/* ✅ 일정이 파싱되어 있을 때만 확정 버튼 노출 */}
-        {lastScheduleItems && (
-          <button
-            type="button"
-            onClick={handleApplySchedule}
-            disabled={applying}
-            className="mt-2 w-full rounded-[8px] bg-[#008CFF] text-white text-[11px] py-2 disabled:bg-gray-300"
-          >
-            {applying ? "일정 확정 중..." : "이 일정으로 확정하기"}
-          </button>
         )}
       </header>
 
@@ -474,30 +607,87 @@ export default function ChatbotPanel({
       >
         {messages.length === 0 && !initializing && (
           <p className="text-gray-400 text-sm text-center mt-8">
-            오른쪽 위시리스트에서 장소를 선택한 뒤
-            <br />
+            오른쪽 위시리스트에서 장소를 선택한 뒤 <br />
             &quot;AI 플래너에게 도움받기&quot;를 눌러보세요.
           </p>
         )}
 
-        {messages.map((msg, i) => (
-          <div
-            key={i}
-            className={`flex ${
-              msg.role === "user" ? "justify-end" : "justify-start"
-            }`}
+        {messages.map((msg, i) => {
+          // 🟡 시스템 메시지 (카톡 “00님이 들어왔습니다” 스타일)
+          // if (msg.role === "system") {
+          //   const isScheduleConfirm = msg.kind === "schedule-confirm";
+          //   return (
+          //     <div key={i} className="flex justify-center">
+          //       <div className="flex flex-col items-center gap-2">
+          //         <span className="text-[11px] text-gray-500">
+          //           {msg.text}
+          //         </span>
+          //         {isScheduleConfirm && pendingSchedule && (
+          //           <button
+          //             type="button"
+          //             onClick={handleApplySchedule}
+          //             disabled={applying}
+          //             className="rounded-[999px] bg-[#008CFF] text-white text-[11px] px-3 py-1 disabled:bg-gray-300"
+          //           >
+          //             {applying ? "일정 확정 중..." : "이 일정으로 확정하기"}
+          //           </button>
+          //         )}
+          //       </div>
+          //     </div>
+          //   );
+          // }
+          // 🟡 시스템 메시지 (카톡 “00님이 들어왔습니다” 스타일)
+if (msg.role === "system") {
+  const isScheduleConfirm = msg.kind === "schedule-confirm";
+
+  // 🔥 이 줄이 핵심: 현재 메시지(i)가 활성 확정 대상인지 체크
+  const isActiveConfirm =
+    isScheduleConfirm &&
+    pendingSchedule &&
+    pendingScheduleIndex === i;
+
+  return (
+    <div key={i} className="flex justify-center">
+      <div className="flex flex-col items-center gap-2">
+        <span className="text-[11px] text-gray-500">
+          {msg.text}
+        </span>
+        {isActiveConfirm && (
+          <button
+            type="button"
+            onClick={handleApplySchedule}
+            disabled={applying}
+            className="rounded-[999px] bg-[#008CFF] text-white text-[11px] px-3 py-1 disabled:bg-gray-300"
           >
+            {applying ? "일정 확정 중..." : "이 일정으로 확정하기"}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+
+          // 🟦 일반 유저/AI 말풍선
+          const isUser = msg.role === "user";
+
+          return (
             <div
-              className={`rounded-[10px] px-3 py-2 text-sm max-w-[75%] ${
-                msg.role === "user"
-                  ? "bg-[#008CFF] text-white"
-                  : "bg-gray-100 text-gray-800 whitespace-pre-line"
-              }`}
+              key={i}
+              className={`flex ${isUser ? "justify-end" : "justify-start"}`}
             >
-              {msg.text}
+              <div
+                className={`rounded-[10px] px-3 py-2 text-sm max-w-[75%] ${
+                  isUser
+                    ? "bg-[#008CFF] text-white"
+                    : "bg-gray-100 text-gray-800 whitespace-pre-line"
+                }`}
+              >
+                {msg.text}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <form onSubmit={handleSend} className="sticky bottom-0 p-3 bg-white">
@@ -507,15 +697,11 @@ export default function ChatbotPanel({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder={
-              initializing
-                ? "AI가 준비 중이에요..."
-                : "메시지를 입력하세요..."
+              initializing ? "AI가 준비 중이에요..." : "메시지를 입력하세요..."
             }
             disabled={initializing || sending}
-            className="w-full rounded-[10px] border px-4 py-3 pr-12 text-sm outline-none
-                       focus:ring-2 focus:ring-[#008CFF] bg-white disabled:bg-gray-100"
+            className="w-full rounded-[10px] border px-4 py-3 pr-12 text-sm outline-none focus:ring-2 focus:ring-[#008CFF] bg-white disabled:bg-gray-100"
           />
-
           <button
             type="submit"
             disabled={!input.trim() || sending || initializing}
@@ -538,6 +724,12 @@ export default function ChatbotPanel({
           </button>
         </div>
       </form>
+
+      <AlertModal
+        open={alertOpen}
+        description={alertMessage}
+        onClose={() => setAlertOpen(false)}
+      />
     </div>
   );
 }

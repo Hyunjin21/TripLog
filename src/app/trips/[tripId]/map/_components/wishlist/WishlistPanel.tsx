@@ -99,7 +99,7 @@ export default function WishlistPanel({
                 : "bg-gray-50 border-gray-200 text-gray-600 hover:bg-gray-100",
             ].join(" ")}
           >
-            기본 <span className="ml-1 opacity-80">({baseCount})</span>
+            즐겨찾기 <span className="ml-1 opacity-80">({baseCount})</span>
           </button>
 
           <button
