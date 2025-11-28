@@ -7,7 +7,7 @@ type Trip = {
   tripId: string;
   title: string;
   date: string;
-  cover: string;
+  cover?: string | null;
 };
 
 type TripCarouselProps = {
@@ -32,8 +32,8 @@ export default function TripCarousel({
     if (!el) return;
 
     const firstCard = el.querySelector<HTMLElement>("[data-trip-card]");
-    const cardWidth = firstCard?.getBoundingClientRect().width ?? 380; 
-    const step = cardWidth + GAP_PX; // 카드 + gap 만큼 이동
+    const cardWidth = firstCard?.getBoundingClientRect().width ?? 380;
+    const step = cardWidth + GAP_PX;
 
     el.scrollBy({
       left: dir === "left" ? -step : step,
@@ -41,17 +41,15 @@ export default function TripCarousel({
     });
   };
 
-  // 5장 이상일 때만 화살표 노출
   const showArrows = trips.length >= 5;
 
   return (
     <div className="group relative flex items-center">
-      {/* 왼쪽 화살표 */}
       {showArrows && (
         <button
           aria-label="이전"
           onClick={() => scrollByCard("left")}
-          className="absolute left-[-20px] top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white shadow-lg opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-100"
+          className="absolute left-[-20px] top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white shadow-lg opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-100"
         >
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
             <path
@@ -65,12 +63,15 @@ export default function TripCarousel({
         </button>
       )}
 
-      {/* 카드 리스트 컨테이너 */}
       <div
         ref={ref}
-        className={`flex w-full gap-[20px] overflow-x-auto scroll-smooth pb-4 pt-2 [-webkit-overflow-scrolling:touch] no-scrollbar ${
-          trips.length <= 4 ? "pl-0 pr-0" : "pl-0 pr-[30px]"
-        }`}
+        className="
+          flex w-full gap-[20px]
+          overflow-x-auto scroll-smooth pb-4 pt-2
+          [-webkit-overflow-scrolling:touch]
+          no-scrollbar
+          pl-0 pr-0
+        "
         style={{
           scrollbarWidth: "none",
           msOverflowStyle: "none",
@@ -82,19 +83,18 @@ export default function TripCarousel({
             tripId={t.tripId}
             title={t.title}
             date={t.date}
-            cover={t.cover}
+            cover={t.cover ?? ""}
             onDelete={onDeleteTrip ? () => onDeleteTrip(t.tripId) : undefined}
             isNew={highlightId === t.tripId}
           />
         ))}
       </div>
 
-      {/* 오른쪽 화살표 */}
       {showArrows && (
         <button
           aria-label="다음"
           onClick={() => scrollByCard("right")}
-          className="absolute right-[-20px] top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white shadow-lg opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-100"
+          className="absolute right-[-20px] top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-white shadow-lg opacity-0 transition-opacity group-hover:opacity-100 hover:bg-gray-100"
         >
           <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
             <path

@@ -10,7 +10,7 @@ type Trip = {
   tripId: string;
   title: string;
   date: string;
-  cover: string;
+  cover?: string | null;
 };
 
 type Me = {
@@ -26,9 +26,49 @@ type ApiTrip = {
   createdAt: string;
 };
 
+type TripnoteCore = {
+  noteId: number;
+  travelDate: string;
+  title?: string;
+  trip: {
+    tripId: number;
+    title: string;
+  };
+};
+
+type TripnoteItem = {
+  tripnote: TripnoteCore;
+  createdAt: string;
+};
+
+type TripnoteListResponse = {
+  content: TripnoteItem[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  hasNext: boolean;
+};
+
+type TripnotePhoto = {
+  photoId: number;
+  originalUrl: string;
+  coverUrl1200: string;
+  thumbUrl320: string;
+  detailUrl1024: string;
+  createdAt: string;
+  cover: boolean;
+};
+
+type TripnotePhotosResponse = {
+  noteId: number;
+  coverPhotoId: number;
+  photos: TripnotePhoto[];
+};
+
 type HomePageClientProps = {
   initialMe: Me | null;
-  initialTrips: Trip[];
+  initialTrips: Trip[]; 
 };
 
 // Alert 상태 타입
@@ -68,11 +108,7 @@ export default function HomePageClient({
     });
   };
 
-  const showConfirm = (
-    title: string,
-    desc: string,
-    onConfirm: () => void
-  ) => {
+  const showConfirm = (title: string, desc: string, onConfirm: () => void) => {
     setAlertState({
       open: true,
       type: "confirm",
@@ -83,7 +119,11 @@ export default function HomePageClient({
   };
 
   const closeAlert = () => {
-    setAlertState((prev) => ({ ...prev, open: false, onConfirm: undefined }));
+    setAlertState((prev) => ({
+      ...prev,
+      open: false,
+      onConfirm: undefined,
+    }));
   };
 
   // 닉네임 변경 반영
@@ -98,16 +138,10 @@ export default function HomePageClient({
       setMe((prev) => (prev ? { ...prev, nickname: nextNickname } : prev));
     };
 
-    window.addEventListener(
-      "app-user-nickname-changed",
-      handler as EventListener
-    );
+    window.addEventListener("app-user-nickname-changed", handler as EventListener);
 
     return () => {
-      window.removeEventListener(
-        "app-user-nickname-changed",
-        handler as EventListener
-      );
+      window.removeEventListener("app-user-nickname-changed", handler as EventListener);
     };
   }, []);
 
@@ -126,7 +160,7 @@ export default function HomePageClient({
     }
   }, []);
 
-  // 여행 목록 불러오기
+  // 여행 목록 불러오기 + 트립노트 대표 이미지 계산
   const fetchTrips = React.useCallback(async () => {
     if (!me) return; // 비로그인 상태에서는 호출 안 함
 
@@ -134,18 +168,75 @@ export default function HomePageClient({
       setLoading(true);
       setError(null);
 
-      const raw = (await apiGet("/api/trips")) as ApiTrip[];
+      // 여행 목록
+      const rawTrips = (await apiGet("/api/trips")) as ApiTrip[];
 
-      const mapped: Trip[] = raw.map((t) => {
-        const formattedDate = t.travelDate
-          ? t.travelDate.replace(/-/g, ".")
-          : "";
+      // 트립노트 목록 (최대 100개 정도만 사용)
+      const params = new URLSearchParams();
+      params.set("page", "0");
+      params.set("size", "100");
+      params.set("sort", "createdAt,DESC");
+
+      const noteRes = (await apiGet(
+        `/api/trip-notes?${params.toString()}`,
+      )) as TripnoteListResponse;
+
+      // tripId -> 대표 noteId 매핑
+      const noteIdByTripId = new Map<string, number>();
+
+      for (const item of noteRes.content) {
+        const tripId = String(item.tripnote.trip.tripId);
+        const noteId = item.tripnote.noteId;
+        if (!noteIdByTripId.has(tripId)) {
+          noteIdByTripId.set(tripId, noteId);
+        }
+      }
+
+      // tripId에 대해 cover 가져오기
+      const coverByTripId = new Map<string, string>();
+
+      const entries = Array.from(noteIdByTripId.entries());
+      await Promise.all(
+        entries.map(async ([tripId, noteId]) => {
+          try {
+            const photosRes = (await apiGet(
+              `/api/trip-notes/${noteId}/photos`,
+            )) as TripnotePhotosResponse;
+
+            if (!photosRes.photos || photosRes.photos.length === 0) return;
+
+            const coverPhoto =
+              photosRes.photos.find((p) => p.cover) ?? photosRes.photos[0];
+
+            const url =
+              coverPhoto.thumbUrl320 ||
+              coverPhoto.coverUrl1200 ||
+              coverPhoto.detailUrl1024 ||
+              coverPhoto.originalUrl;
+
+            if (url) {
+              coverByTripId.set(tripId, url);
+            }
+          } catch (err) {
+            console.error(
+              `[HomePageClient] GET /api/trip-notes/${noteId}/photos error:`,
+              err,
+            );
+          }
+        }),
+      );
+
+      // Trip 배열 cover
+      const mapped: Trip[] = rawTrips.map((t) => {
+        const formattedDate = t.travelDate ? t.travelDate.replace(/-/g, ".") : "";
+        const tripId = String(t.tripId);
+        const cover = coverByTripId.get(tripId) ?? null;
 
         return {
-          tripId: String(t.tripId),
+          tripId,
           title: t.title,
           date: formattedDate,
-          cover: "/images/BackgroundImage.jpg",
+          cover,
         };
       });
 
@@ -162,18 +253,29 @@ export default function HomePageClient({
         return;
       }
 
-      console.error("[HomePageClient] /api/trips error:", e);
+      console.error("[HomePageClient] /api/trips or /api/trip-notes error:", e);
       setError(msg ?? "알 수 없는 오류가 발생했어요.");
     } finally {
       setLoading(false);
     }
   }, [me]);
 
+  // 로그인 상태라면 항상 서버 기준 최신 trips를 한 번은 가져오도록 변경
   React.useEffect(() => {
-    if (me && initialTrips.length === 0) {
-      fetchTrips();
+    // 비로그인이면 SSR에서 내려준 값만 사용
+    if (!me) {
+      setTrips(initialTrips);
+      return;
     }
-  }, [me, initialTrips.length, fetchTrips]);
+
+    // 로그인 + SSR에서 아무 트립도 못 받아온 경우에만 서버에서 다시 가져오기
+    if (initialTrips.length === 0) {
+      fetchTrips();
+    } else {
+      setTrips(initialTrips);
+    }
+  }, [me, initialTrips, fetchTrips]);
+
 
   // 여행 생성
   const handleCreateTrip = React.useCallback(
@@ -181,7 +283,7 @@ export default function HomePageClient({
       if (!me) {
         showAlert(
           "로그인 필요",
-          "로그인 후 이용 가능한 기능입니다.\n로그인 후 이용해 주세요."
+          "로그인 후 이용 가능한 기능입니다.\n로그인 후 이용해 주세요.",
         );
         return;
       }
@@ -192,14 +294,15 @@ export default function HomePageClient({
       const apiDate = `${yyyy}-${mm}-${dd}`;
 
       try {
-        const res = await apiPost("/api/trips", { title, travelDate: apiDate });
+        const res = await apiPost("/api/trips", {
+          title,
+          travelDate: apiDate,
+        });
         await fetchTrips();
 
         if (res && (res.tripId || res.id)) {
-           setHighlightTripId(String(res.tripId || res.id));
-           
-           // 3초 뒤에 하이라이트 효과 제거 (선택 사항)
-           setTimeout(() => setHighlightTripId(null), 3000);
+          setHighlightTripId(String(res.tripId || res.id));
+          setTimeout(() => setHighlightTripId(null), 3000);
         }
       } catch (e: any) {
         console.error("[HomePageClient] POST /api/trips error:", e);
@@ -210,7 +313,7 @@ export default function HomePageClient({
           setTrips([]);
           showAlert(
             "로그인 필요",
-            "로그인 후 이용 가능한 기능입니다.\n로그인 후 다시 이용해 주세요."
+            "로그인 후 이용 가능한 기능입니다.\n로그인 후 다시 이용해 주세요.",
           );
           return;
         }
@@ -218,36 +321,29 @@ export default function HomePageClient({
         showAlert("여행 생성 실패", msg ?? "여행을 생성하지 못했어요.");
       }
     },
-    [fetchTrips, me]
+    [fetchTrips, me],
   );
 
   // 여행 삭제
-  const handleDeleteTrip = React.useCallback(
-    (tripId: string) => {
-      showConfirm(
-        "여행 삭제",
-        "이 여행 일정을 삭제할까요?",
-        async () => {
-          try {
-            await apiDelete(`/api/trips/${tripId}`);
-            setTrips((prev) => prev.filter((t) => t.tripId !== tripId));
-            showAlert("삭제 완료", "여행 일정이 삭제되었습니다.");
-          } catch (e: any) {
-            console.error(
-              `[HomePageClient] DELETE /api/trips/${tripId} error:`,
-              e
-            );
-            const msg = e?.message as string | undefined;
-            showAlert(
-              "삭제 실패",
-              msg ?? "여행을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요."
-            );
-          }
-        }
-      );
-    },
-    []
-  );
+  const handleDeleteTrip = React.useCallback((tripId: string) => {
+    showConfirm("여행 삭제", "이 여행 일정을 삭제할까요?", async () => {
+      try {
+        await apiDelete(`/api/trips/${tripId}`);
+        setTrips((prev) => prev.filter((t) => t.tripId !== tripId));
+        showAlert("삭제 완료", "여행 일정이 삭제되었습니다.");
+      } catch (e: any) {
+        console.error(
+          `[HomePageClient] DELETE /api/trips/${tripId} error:`,
+          e,
+        );
+        const msg = e?.message as string | undefined;
+        showAlert(
+          "삭제 실패",
+          msg ?? "여행을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.",
+        );
+      }
+    });
+  }, []);
 
   return (
     <>
@@ -257,7 +353,7 @@ export default function HomePageClient({
           <img
             src="/images/BackgroundImage.jpg"
             alt="홈 배경 이미지"
-            className="h-full w-full object-cover"
+            className="h-full w-full object-cover object-top"
           />
           {/* 오버레이 */}
           <div className="absolute inset-0 bg-black/60" />
@@ -267,7 +363,7 @@ export default function HomePageClient({
         <CreateTrip onCreate={handleCreateTrip} />
 
         {/* 여행 목록 영역 */}
-        <div className="mx-auto w-full px-[120px]">
+        <div className="mx-auto w-full px-4 md:px-[120px]">
           {error && (
             <div className="mb-6 rounded-[10px] border border-red-500/20 bg-red-500/10 p-4 text-center text-sm text-red-200">
               {error}
@@ -281,7 +377,11 @@ export default function HomePageClient({
               </h2>
 
               {trips.length > 0 ? (
-                <TripCarousel trips={trips} onDeleteTrip={handleDeleteTrip} highlightId={highlightTripId} />
+                <TripCarousel
+                  trips={trips}
+                  onDeleteTrip={handleDeleteTrip}
+                  highlightId={highlightTripId}
+                />
               ) : (
                 !loading && (
                   <div className="flex h-[200px] w-full items-center justify-center rounded-[12px] border border-white/20 bg-white/5 backdrop-blur-sm">
