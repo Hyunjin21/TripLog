@@ -60,18 +60,24 @@ export default function DockPanel({
   // ⭐ 여기서 헤더 z-[100] 기준으로 레이어 분리
   const panelZIndex = side === "left" ? 50 : 150; // Left < 100, Right > 100
   const tabZIndex = side === "left" ? 60 : 160;
+    const isLeft = side === "left";
+
 
   return (
     <>
       <button
         onClick={onToggle}
         className={`fixed ${sidePos} ${side === "left" ? "rounded-r" : "rounded-l"}
-                    px-3 py-2 text-sm bg-white shadow border`}
+                    px-2 py-4 text-sm  bg-[#008CFF] text-white          // ⭐ 파란 배경 + 흰 글씨
+              shadow border border-transparent // ⭐ 테두리 제거 느낌
+              hover:bg-[#0077d6]              // 호버 시 조금 진하게
+              transition-colors`}
         style={{ top: tabTop, transform: tabTransform, zIndex: tabZIndex }}
         aria-label={`${label} 패널 토글`}
       >
         {label}
       </button>
+      
 
       <aside
         className={`fixed ${sidePos} inset-y-0 bg-white shadow-xl border

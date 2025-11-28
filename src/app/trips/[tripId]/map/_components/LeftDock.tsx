@@ -222,34 +222,77 @@ export default function LeftDock({
   const wishlistTabX =
     wishlistBaseX + (panels.wishlist.open ? panels.wishlist.width : 0);
 
+  // const tabRail = (
+  //   <div className="fixed left-0 top-0 z-[10000] pointer-events-none">
+  //     <button
+  //       onClick={() => toggle("search")}
+  //       className="pointer-events-auto px-3 py-2 text-sm bg-white shadow border rounded-r"
+  //       style={{
+  //         position: "absolute",
+  //         top: 0,
+  //         transform: `translateX(${searchTabX}px)`,
+  //       }}
+  //       aria-label="검색 패널 토글"
+  //     >
+  //       검색
+  //     </button>
+  //     <button
+  //       onClick={() => toggle("wishlist")}
+  //       className="pointer-events-auto px-3 py-2 text-sm bg-white shadow border rounded-r"
+  //       style={{
+  //         position: "absolute",
+  //         top: 64,
+  //         transform: `translateX(${wishlistTabX}px)`,
+  //       }}
+  //       aria-label="위시 패널 토글"
+  //     >
+  //       위시
+  //     </button>
+  //   </div>
+  // );
+
   const tabRail = (
-    <div className="fixed left-0 top-0 z-[10000] pointer-events-none">
-      <button
-        onClick={() => toggle("search")}
-        className="pointer-events-auto px-3 py-2 text-sm bg-white shadow border rounded-r"
-        style={{
-          position: "absolute",
-          top: 0,
-          transform: `translateX(${searchTabX}px)`,
-        }}
-        aria-label="검색 패널 토글"
-      >
-        검색
-      </button>
-      <button
-        onClick={() => toggle("wishlist")}
-        className="pointer-events-auto px-3 py-2 text-sm bg-white shadow border rounded-r"
-        style={{
-          position: "absolute",
-          top: 64,
-          transform: `translateX(${wishlistTabX}px)`,
-        }}
-        aria-label="위시 패널 토글"
-      >
-        위시
-      </button>
-    </div>
-  );
+  <div className="fixed left-0 top-0 z-[10000] pointer-events-none">
+    <button
+      onClick={() => toggle("search")}
+      className="pointer-events-auto px-2 py-2 text-sm
+                 bg-[#008CFF] text-white           // 🔵 파란 배경 + 흰 글씨
+                 shadow-md
+                 border border-transparent
+                 rounded-r-md
+                 hover:bg-[#0077d6]
+                 transition-colors"
+      style={{
+        position: "absolute",
+        top: 0,
+        transform: `translateX(${searchTabX}px)`,
+      }}
+      aria-label="검색 패널 토글"
+    >
+      검색
+    </button>
+
+    <button
+      onClick={() => toggle("wishlist")}
+      className="pointer-events-auto px-2 py-2 text-sm
+                 bg-[#008CFF] text-white
+                 shadow-md
+                 border border-transparent
+                 rounded-r-md
+                 hover:bg-[#0077d6]
+                 transition-colors"
+      style={{
+        position: "absolute",
+        top: 64,
+        transform: `translateX(${wishlistTabX}px)`,
+      }}
+      aria-label="위시 패널 토글"
+    >
+      위시
+    </button>
+  </div>
+);
+
 
   return (
     <>
