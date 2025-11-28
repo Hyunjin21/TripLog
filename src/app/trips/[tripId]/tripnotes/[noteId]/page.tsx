@@ -4,8 +4,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import KakaoShareButton from "@/components/tripnote/KakaoShareButton";
 
-
-// 타입 정의 
+// 타입 정의
 type Params = { tripId: string; noteId: string };
 type PageProps = { params: Promise<Params> };
 
@@ -111,7 +110,6 @@ async function ssrGet<T>(
     }
   }
 
-  // 404는 notFound()로 보낼 수 있도록 특별 처리
   if (!res.ok) {
     if (res.status === 404) {
       throw new Error("NOT_FOUND");
@@ -167,38 +165,26 @@ export default async function TripnoteDetailPage({ params }: PageProps) {
 
   const me = await getInitialMe(cookieHeader);
 
+  // 비로그인 상태
   if (!me) {
-    // 비로그인 상태 안내
     return (
-      <section className="relative">
-        <div className="fixed inset-0 -z-10">
-          <Image
-            src="/images/BackgroundImage.jpg"
-            alt="트립노트 배경 이미지"
-            fill
-            priority
-            className="object-cover"
-          />
-          <div className="absolute inset-0 bg-black/50" />
-        </div>
-
-        <div className="fixed inset-0 z-[50] flex items-center justify-center">
-          <div className="w-[360px] rounded-[10px] bg-white p-[24px] text-center shadow-md">
-            <p className="mb-3 text-[18px] font-semibold">
-              트립노트 상세보기는 로그인 후 이용 가능합니다.
-            </p>
-            <Link
-              href="/auth/login"
-              className="inline-flex h-[40px] items-center justify-center rounded-[8px] bg-primary px-4 text-[14px] text-white"
-            >
-              로그인 하러 가기
-            </Link>
-          </div>
+      <section className="relative flex min-h-screen items-center justify-center bg-gray-50 p-4">
+        <div className="w-full max-w-sm rounded-[20px] bg-[#FFFFFF] p-8 text-center shadow-xl">
+          <p className="mb-6 text-lg font-medium text-[#323232]">
+            로그인 후 상세 내용을 확인할 수 있어요.
+          </p>
+          <Link
+            href="/auth/login"
+            className="block w-full rounded-[10px] bg-[#008CFF] py-3 text-center text-sm font-bold text-[#FFFFFF] shadow-md transition-colors hover:bg-[#0070CC]"
+          >
+            로그인 하러 가기
+          </Link>
         </div>
       </section>
     );
   }
 
+  // 데이터 조회
   let detail: TripnoteDetailResponse | null = null;
   let imageUrls: string[] = [];
   let error: string | null = null;
@@ -211,7 +197,6 @@ export default async function TripnoteDetailPage({ params }: PageProps) {
       me.userId,
     );
     detail = detailRes;
-
     const tripnote = detailRes.tripnote;
 
     // 사진 / 커버
@@ -230,7 +215,7 @@ export default async function TripnoteDetailPage({ params }: PageProps) {
 
     let urls: string[] = [];
 
-    // 대표 사진 있으면 가장 첫 번째 이미지로 배치
+    // 대표 사진 있으면 첫 번째로
     if (coverRes && (coverRes as TripnoteCoverResponse).coverPhoto) {
       const coverUrl = pickBestPhotoUrl(
         (coverRes as TripnoteCoverResponse).coverPhoto,
@@ -238,28 +223,25 @@ export default async function TripnoteDetailPage({ params }: PageProps) {
       if (coverUrl) urls.push(coverUrl);
     }
 
-    // 사진 리스트
-    const photosApi = photosRes as TripnotePhotosResponse | null;
-    const photosFromPhotosApi = photosApi?.photos ?? [];
+    const photosApi = (photosRes as TripnotePhotosResponse | null)?.photos ?? [];
     const photosFromDetail = tripnote.photos?.photos ?? [];
-
     const basePhotos =
-      photosFromPhotosApi.length > 0
-        ? photosFromPhotosApi
-        : photosFromDetail;
+      photosApi.length > 0 ? photosApi : photosFromDetail;
+
+    const coverPhotoId =
+      (photosRes as TripnotePhotosResponse | null)?.coverPhotoId ??
+      tripnote.photos?.coverPhotoId ??
+      null;
 
     if (basePhotos && basePhotos.length > 0) {
-      const coverPhotoId =
-        photosApi?.coverPhotoId ?? tripnote.photos?.coverPhotoId ?? null;
-
       for (const p of basePhotos) {
+        // 이미 대표 사진으로 쓴 것은 중복 제외
         if (coverPhotoId && p.photoId === coverPhotoId) continue;
         const url = pickBestPhotoUrl(p);
         if (url) urls.push(url);
       }
     }
 
-    // 중복 제거
     imageUrls = Array.from(new Set(urls));
   } catch (e: any) {
     console.error("[TripnoteDetail SSR] error:", e);
@@ -281,120 +263,160 @@ export default async function TripnoteDetailPage({ params }: PageProps) {
 
   const tripTitle = detail?.tripnote.trip?.title;
   const title =
-    tripTitle || (travelDate ? formatDateLabel(travelDate) : "") || "여행 제목";
+    tripTitle ||
+    (travelDate ? formatDateLabel(travelDate) : "") ||
+    "오늘의 트립노트";
 
   const content =
     detail?.tripnote.content ??
-    (error
-      ? error
-      : "내용이 없습니다.");
+    (error ? error : "내용이 없습니다.");
 
+  
   return (
-    <section className="relative">
-      {/* 배경 */}
-      <div className="fixed inset-0 -z-10">
-        <Image
-          src="/images/BackgroundImage.jpg"
-          alt="트립노트 배경 이미지"
-          fill
-          priority
-          className="object-cover"
-        />
-        <div className="absolute inset-0 bg-black/50" />
+    <section className="relative min-h-screen bg-gray-50 pb-20">
+      {/* Hero */}
+      <div className="relative h-[250px] md:h-[300px]">
+        {first ? (
+          <Image
+            src={first}
+            alt="트립노트 커버 이미지"
+            fill
+            className="object-cover blur-sm opacity-60"
+          />
+        ) : (
+          <Image
+            src="/images/BackgroundImage.jpg"
+            alt="기본 배경 이미지"
+            fill
+            className="object-cover opacity-60"
+          />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/50 to-transparent" />
       </div>
 
-      {/* 레이아웃 */}
-      <div
-        className="fixed inset-0 z-[50] flex items-center justify-center"
-        role="dialog"
-        aria-modal="true"
-        aria-label="트립노트 상세보기"
-      >
-        <div className="relative z-10 flex h-[800px] max-h-[90vh] w-[750px] flex-col rounded-[10px] bg-white p-[40px] shadow-md">
-          {/* 좌측 상단: 이전 버튼 */}
-          <Link
-            href="/tripnotes"
-            aria-label="목록으로 이동"
-            className="absolute left-[30px] top-[30px] cursor-pointer"
-          >
-            <Image
-              src="/icons/BeforeIcon.svg"
-              alt="이전"
-              width={28}
-              height={28}
-            />
-          </Link>
-
-          {/* 상단 중앙 타이틀 */}
-          <div className="mb-[15px] text-center">
-            <p className="text-[32px] font-bold">오늘의 트립노트</p>
+      {/* 메인 카드 컨테이너 */}
+      <div className="relative z-10 mx-auto -mt-20 w-full max-w-[900px] px-4">
+        <div className="min-h-[600px] rounded-[20px] bg-[#FFFFFF] p-6 shadow-xl ring-1 ring-black/5 md:p-10">
+          {/* 상단 네비게이션 */}
+          <div className="mb-6 flex justify-start">
+            <Link
+              href="/tripnotes"
+              className="inline-flex items-center text-sm font-medium text-[#646464] transition-colors hover:text-[#008CFF]"
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="mr-1"
+              >
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+              목록으로 돌아가기
+            </Link>
           </div>
 
-          {/* 제목 + 날짜 */}
-          <div className="mb-[10px] flex items-center gap-[12px]">
-            <p className="text-[22px] font-bold">{title}</p>
+          {/* 제목 영역 */}
+          <div className="mb-8 text-center">
             {dateText && (
-              <span className="text-[22px] font-bold">{dateText}</span>
+              <span className="mb-3 inline-block rounded-[8px] bg-blue-50 px-3 py-1 text-sm font-bold text-[#008CFF]">
+                {dateText}
+              </span>
             )}
+            <h1 className="text-2xl font-bold leading-tight text-[#323232] md:text-3xl">
+              {title}
+            </h1>
           </div>
 
-          {/* 에러 메시지 */}
+          {/* 에러 메시지 (있을 때만) */}
           {error && (
-            <p className="mb-[8px] text-[14px] text-red-500">{error}</p>
+            <div className="mb-6 rounded-[8px] border border-red-200 bg-red-50 px-3 py-2 text-[14px] text-[#323232]">
+              {error}
+            </div>
           )}
 
-          {/* 이미지 영역 */}
+          {/* 이미지 레이아웃 */}
           {hasImages && (
-            <div className="mb-[20px] w-full overflow-x-auto [-webkit-overflow-scrolling:touch]">
-              <div className="flex w-max gap-[20px] pr-[20px]">
-                <div className="aspect-square w-[300px] shrink-0 overflow-hidden rounded-[10px]">
-                  {first && (
+            <div className="mb-4 w-full overflow-x-auto pb-2 custom-scrollbar">
+              <div className="flex h-[300px] w-max gap-3">
+                {/* 첫 번째 이미지 (300x300) */}
+                {first && (
+                  <div className="relative h-full w-[300px] shrink-0 overflow-hidden rounded-[12px]">
                     <Image
                       src={first}
                       alt="대표 이미지"
-                      width={600}
-                      height={600}
-                      className="h-full w-full object-cover"
+                      fill
+                      className="object-cover transition-transform duration-500 hover:scale-105"
                     />
-                  )}
-                </div>
-                {rest.length > 0 && (
-                  <div className="grid grid-flow-col grid-rows-2 gap-[20px]">
-                    {rest.map((src, i) => (
-                      <div
-                        key={i}
-                        className="aspect-square w-[140px] shrink-0 overflow-hidden rounded-[10px]"
-                      >
-                        <Image
-                          src={src}
-                          alt={`추가 이미지 ${i + 1}`}
-                          width={400}
-                          height={400}
-                          className="h-full w-full object-cover"
-                        />
-                      </div>
-                    ))}
                   </div>
+                )}
+
+                {/* 총 7장 미만 → 나머지를 300x300으로 나열 */}
+                {imageUrls.length < 7 ? (
+                  rest.map((src, i) => (
+                    <div
+                      key={i}
+                      className="relative h-full w-[300px] shrink-0 overflow-hidden rounded-[12px]"
+                    >
+                      <Image
+                        src={src}
+                        alt={`추가 이미지 ${i + 2}`}
+                        fill
+                        className="object-cover transition-transform duration-500 hover:scale-105"
+                      />
+                    </div>
+                  ))
+                ) : (
+                  rest.length > 0 && (
+                    <div className="grid h-full grid-flow-col grid-rows-2 gap-3">
+                      {rest.map((src, i) => (
+                        <div
+                          key={i}
+                          className="relative h-[144px] w-[144px] shrink-0 overflow-hidden rounded-[12px]"
+                        >
+                          <Image
+                            src={src}
+                            alt={`추가 이미지 ${i + 2}`}
+                            fill
+                            className="object-cover transition-transform duration-500 hover:scale-105"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )
                 )}
               </div>
             </div>
           )}
 
+          {/* 스크롤 안내 문구 */}
+          {hasImages && imageUrls.length >= 3 && (
+            <p className="mb-6 text-center text-xs text-[#959595]">
+              오른쪽으로 스크롤하여 더 많은 사진을 확인하세요
+            </p>
+          )}
 
-          {/* 본문 */}
-          <div className="mb-[20px] flex-1 overflow-y-auto pr-2">
-            <p className="whitespace-pre-line text-[22px]">{content}</p>
+          {/* 본문 내용 */}
+          <div className="mb-10 max-w-none whitespace-pre-line text-[15px] leading-relaxed text-[#323232] md:text-base">
+            {content}
           </div>
 
-          {/* 공유 버튼 */}
-          <div className="mt-auto flex justify-end">
+          {/* 공유 영역 */}
+          <div className="mt-auto flex items-center justify-between border-t border-[#E5E5E5] pt-6">
+            <p className="text-sm text-[#959595]">
+              여행의 순간을 공유해보세요
+            </p>
             {detail && (
               <KakaoShareButton
                 noteId={detail.tripnote.noteId}
                 tripTitle={title}
                 travelDate={travelDate}
-                coverImageUrl={first}          
-                ownerNickname={me.nickname}   
+                coverImageUrl={first}
+                ownerNickname={me.nickname}
               />
             )}
           </div>

@@ -4,6 +4,7 @@ import * as React from "react";
 import CreateTrip from "@/components/home/CreateTrip";
 import TripCarousel from "@/components/home/TripCarousel";
 import { apiGet, apiPost, apiDelete } from "@/lib/apiClient";
+import AlertModal from "@/components/common/AlertModal";
 
 type Trip = {
   tripId: string;
@@ -30,6 +31,15 @@ type HomePageClientProps = {
   initialTrips: Trip[];
 };
 
+// Alert 상태 타입
+type AlertState = {
+  open: boolean;
+  type: "alert" | "confirm";
+  title: string;
+  desc: string;
+  onConfirm?: () => void;
+};
+
 export default function HomePageClient({
   initialMe,
   initialTrips,
@@ -39,6 +49,42 @@ export default function HomePageClient({
   const [error, setError] = React.useState<string | null>(null);
 
   const [me, setMe] = React.useState<Me | null>(initialMe);
+  const [highlightTripId, setHighlightTripId] = React.useState<string | null>(null);
+
+  // 공통 알림/확인 모달 상태
+  const [alertState, setAlertState] = React.useState<AlertState>({
+    open: false,
+    type: "alert",
+    title: "",
+    desc: "",
+  });
+
+  const showAlert = (title: string, desc: string) => {
+    setAlertState({
+      open: true,
+      type: "alert",
+      title,
+      desc,
+    });
+  };
+
+  const showConfirm = (
+    title: string,
+    desc: string,
+    onConfirm: () => void
+  ) => {
+    setAlertState({
+      open: true,
+      type: "confirm",
+      title,
+      desc,
+      onConfirm,
+    });
+  };
+
+  const closeAlert = () => {
+    setAlertState((prev) => ({ ...prev, open: false, onConfirm: undefined }));
+  };
 
   // 닉네임 변경 반영
   React.useEffect(() => {
@@ -64,7 +110,6 @@ export default function HomePageClient({
       );
     };
   }, []);
-
 
   // 로그아웃 즉시 초기화
   React.useEffect(() => {
@@ -104,7 +149,6 @@ export default function HomePageClient({
         };
       });
 
-
       setTrips(mapped);
     } catch (e: any) {
       const msg = e?.message as string | undefined;
@@ -135,7 +179,10 @@ export default function HomePageClient({
   const handleCreateTrip = React.useCallback(
     async ({ title, date }: { title: string; date: Date }) => {
       if (!me) {
-        alert("로그인 후 이용 가능한 기능입니다. 로그인 후 이용해 주세요.");
+        showAlert(
+          "로그인 필요",
+          "로그인 후 이용 가능한 기능입니다.\n로그인 후 이용해 주세요."
+        );
         return;
       }
 
@@ -145,8 +192,15 @@ export default function HomePageClient({
       const apiDate = `${yyyy}-${mm}-${dd}`;
 
       try {
-        await apiPost("/api/trips", { title, travelDate: apiDate });
+        const res = await apiPost("/api/trips", { title, travelDate: apiDate });
         await fetchTrips();
+
+        if (res && (res.tripId || res.id)) {
+           setHighlightTripId(String(res.tripId || res.id));
+           
+           // 3초 뒤에 하이라이트 효과 제거 (선택 사항)
+           setTimeout(() => setHighlightTripId(null), 3000);
+        }
       } catch (e: any) {
         console.error("[HomePageClient] POST /api/trips error:", e);
         const msg = e?.message as string | undefined;
@@ -154,11 +208,14 @@ export default function HomePageClient({
         if (typeof msg === "string" && msg.includes("로그인이 필요합니다")) {
           setMe(null);
           setTrips([]);
-          alert("로그인 후 이용 가능한 기능입니다. 로그인 후 다시 이용해 주세요.");
+          showAlert(
+            "로그인 필요",
+            "로그인 후 이용 가능한 기능입니다.\n로그인 후 다시 이용해 주세요."
+          );
           return;
         }
 
-        alert(msg ?? "여행을 생성하지 못했어요.");
+        showAlert("여행 생성 실패", msg ?? "여행을 생성하지 못했어요.");
       }
     },
     [fetchTrips, me]
@@ -166,68 +223,94 @@ export default function HomePageClient({
 
   // 여행 삭제
   const handleDeleteTrip = React.useCallback(
-    async (tripId: string) => {
-      const confirmDelete = window.confirm("이 여행 일정을 삭제할까요?");
-      if (!confirmDelete) return;
-
-      try {
-        await apiDelete(`/api/trips/${tripId}`);
-        setTrips((prev) => prev.filter((t) => t.tripId !== tripId));
-      } catch (e: any) {
-        console.error(
-          `[HomePageClient] DELETE /api/trips/${tripId} error:`,
-          e
-        );
-        const msg = e?.message as string | undefined;
-        alert(msg ?? "여행을 삭제하지 못했어요.");
-      }
+    (tripId: string) => {
+      showConfirm(
+        "여행 삭제",
+        "이 여행 일정을 삭제할까요?",
+        async () => {
+          try {
+            await apiDelete(`/api/trips/${tripId}`);
+            setTrips((prev) => prev.filter((t) => t.tripId !== tripId));
+            showAlert("삭제 완료", "여행 일정이 삭제되었습니다.");
+          } catch (e: any) {
+            console.error(
+              `[HomePageClient] DELETE /api/trips/${tripId} error:`,
+              e
+            );
+            const msg = e?.message as string | undefined;
+            showAlert(
+              "삭제 실패",
+              msg ?? "여행을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요."
+            );
+          }
+        }
+      );
     },
     []
   );
 
   return (
-    <section className="relative">
-      {/* 배경 */}
-      <div className="fixed inset-0 -z-10">
-        <img
-          src="/images/BackgroundImage.jpg"
-          alt="홈 배경 이미지"
-          className="h-full w-full object-cover"
-        />
-        <div className="absolute inset-0 bg-black/50" />
-      </div>
+    <>
+      <section className="relative min-h-screen pb-20">
+        {/* 배경 */}
+        <div className="fixed inset-0 -z-10">
+          <img
+            src="/images/BackgroundImage.jpg"
+            alt="홈 배경 이미지"
+            className="h-full w-full object-cover"
+          />
+          {/* 오버레이 */}
+          <div className="absolute inset-0 bg-black/60" />
+        </div>
 
-      {/* 새로운 여행 만들기 */}
-      <CreateTrip onCreate={handleCreateTrip} />
+        {/* 새로운 여행 만들기 */}
+        <CreateTrip onCreate={handleCreateTrip} />
 
-      {/* 여행 목록 영역 */}
-      <div className="mx-auto w-full px-[50px]">
-        {error && (
-          <p className="mb-4 pl-[100px] text-sm text-red-300">{error}</p>
-        )}
+        {/* 여행 목록 영역 */}
+        <div className="mx-auto w-full px-[120px]">
+          {error && (
+            <div className="mb-6 rounded-[10px] border border-red-500/20 bg-red-500/10 p-4 text-center text-sm text-red-200">
+              {error}
+            </div>
+          )}
 
-        {me ? (
-          <>
-            <h2 className="mb-[40px] pl-[100px] text-[32px] font-bold text-white">
-              {me.nickname} 님의 여행 일정
-            </h2>
+          {me ? (
+            <div className="animate-fade-in-up">
+              <h2 className="mb-[24px] border-l-4 border-[#008CFF] pl-2 text-[24px] font-bold text-white">
+                &nbsp;{me.nickname}님의 여행 일정
+              </h2>
 
-            {trips.length > 0 && (
-              <TripCarousel trips={trips} onDeleteTrip={handleDeleteTrip} />
-            )}
-
-            {trips.length === 0 && !loading && (
-              <p className="pl-[100px] text-white/80">
-                아직 등록된 여행 일정이 없어요. 첫 여행을 만들어보세요!
+              {trips.length > 0 ? (
+                <TripCarousel trips={trips} onDeleteTrip={handleDeleteTrip} highlightId={highlightTripId} />
+              ) : (
+                !loading && (
+                  <div className="flex h-[200px] w-full items-center justify-center rounded-[12px] border border-white/20 bg-white/5 backdrop-blur-sm">
+                    <p className="text-white/80">
+                      아직 등록된 여행 일정이 없어요. 위에서 첫 여행을 만들어보세요!
+                    </p>
+                  </div>
+                )
+              )}
+            </div>
+          ) : (
+            <div className="mt-10 text-center">
+              <p className="text-lg text-white/80">
+                로그인 후 나의 여행 일정을 관리해보세요.
               </p>
-            )}
-          </>
-        ) : (
-          <p className="pl-[100px] text-white/80">
-            로그인 후 나의 여행 일정을 생성해 보세요.
-          </p>
-        )}
-      </div>
-    </section>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 공통 알림/확인 모달 */}
+      <AlertModal
+        open={alertState.open}
+        type={alertState.type}
+        title={alertState.title}
+        description={alertState.desc}
+        onClose={closeAlert}
+        onConfirm={alertState.onConfirm}
+      />
+    </>
   );
 }

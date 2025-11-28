@@ -166,46 +166,55 @@ export default async function TripnotesPage({ searchParams }: PageProps) {
 
   const me = await getInitialMe(cookieHeader);
 
+  // 비로그인 상태
   if (!me) {
-    // 비로그인 상태 안내
     return (
-      <section>
+      <section className="relative min-h-screen bg-gray-50 pb-20">
         {/* Hero */}
-        <div className="relative h-[440px]">
-          <img
+        <div className="relative h-[300px] md:h-[400px]">
+          <Image
             src="/images/HeroImage.png"
-            className="h-full w-full bg-center object-cover"
+            alt="Hero"
+            fill
+            className="object-cover"
           />
-          <div className="absolute inset-0 bg-black/50">
-            <div className="relative z-10 flex h-full flex-col items-center justify-center">
-              <p className="mb-[20px] text-[32px] font-bold text-white">
-                트립노트 모아보기
-              </p>
-              <p className="text-[22px] font-bold text-white">
-                여행의 추억을 다시 살펴보세요
-              </p>
-            </div>
+          <div className="absolute inset-0 bg-black/40" />
+          <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center text-white">
+            <h1 className="mb-2 text-2xl font-bold md:text-4xl">
+              트립노트 모아보기
+            </h1>
+            <p className="text-sm font-medium opacity-90 md:text-xl">
+              여행의 추억을 다시 살펴보세요
+            </p>
           </div>
         </div>
 
-        <div className="my-[100px]">
-          <div className="mx-auto w-[430px] md:w-[900px] lg:w-[1370px]">
-            <div className="flex h-[300px] items-center justify-center rounded-[10px] border border-dashed border-[#B0B0B0]">
-              <p className="text-[16px] text-[#959595]">
-                로그인 후 트립노트를 확인할 수 있습니다.
-              </p>
-            </div>
+        {/* 로그인  */}
+        <div className="relative z-10 mx-auto -mt-10 max-w-3xl px-4 md:-mt-20">
+          <div className="rounded-[20px] bg-[#FFFFFF] p-12 text-center shadow-xl ring-1 ring-black/5">
+            <h3 className="mb-3 text-xl font-bold text-[#323232]">
+              로그인이 필요합니다
+            </h3>
+            <p className="mb-8 text-sm text-[#646464]">
+              로그인 후 나만의 여행 기록을 확인해보세요.
+            </p>
+            <Link
+              href="/auth/login"
+              className="inline-block rounded-[10px] bg-[#008CFF] px-8 py-3 font-bold text-[#FFFFFF] shadow-md transition-colors hover:bg-[#008CFF]/90"
+            >
+              로그인 하러 가기
+            </Link>
           </div>
         </div>
       </section>
     );
   }
 
+  // 데이터 조회 
   let allData: TripnoteListResponse | null = null;
   let sharedData: SharedTripnoteListResponse | null = null;
   let error: string | null = null;
 
-  // 페이지네이션 쿼리 구성
   try {
     const params = new URLSearchParams();
     params.set("page", String(page));
@@ -241,9 +250,9 @@ export default async function TripnotesPage({ searchParams }: PageProps) {
   const makePageHref = (p: number) =>
     `/tripnotes?page=${p}&tab=${currentTab}`;
 
-  // 카드 데이터 매핑 (전체/공유 공통 처리)
   const rawItems = activeData?.content ?? [];
 
+  // 카드 데이터 매핑 (전체/공유 공통 처리)
   const cards =
     error || !rawItems
       ? []
@@ -264,7 +273,8 @@ export default async function TripnotesPage({ searchParams }: PageProps) {
             const content = tripnote.content ?? "";
 
             const isShared = Boolean(
-              (item as TripnoteItem).isShared ?? (item as TripnoteItem).shared,
+              (item as TripnoteItem).isShared ??
+                (item as TripnoteItem).shared,
             );
 
             return {
@@ -299,47 +309,53 @@ export default async function TripnotesPage({ searchParams }: PageProps) {
         });
 
   return (
-    <section>
+    <section className="relative min-h-screen bg-gray-50 pb-20">
       {/* Hero */}
-      <div className="relative h-[440px]">
-        <img
+      <div className="relative h-[280px] md:h-[400px]">
+        <Image
           src="/images/HeroImage.png"
-          className="h-full w-full bg-center object-cover"
+          alt="Hero"
+          fill
+          className="object-cover"
         />
-        <div className="absolute inset-0 bg-black/50">
-          <div className="relative z-10 flex h-full flex-col items-center justify-center">
-            <p className="mb-[20px] text-[32px] font-bold text-white">
-              트립노트 모아보기
-            </p>
-            <p className="text-[22px] font-bold text-white">
-              여행의 추억을 다시 살펴보세요
-            </p>
-          </div>
+        <div className="absolute inset-0 bg-black/40" />
+        <div className="absolute inset-0 flex flex-col items-center justify-center p-4 text-center text-white">
+          <h1 className="mb-2 text-2xl font-bold drop-shadow-md md:text-4xl">
+            트립노트 모아보기
+          </h1>
+          <p className="text-sm font-medium opacity-90 md:text-xl">
+            소중한 순간들을 갤러리처럼 감상하세요
+          </p>
         </div>
       </div>
 
-      {/* List */}
-      <div className="my-[100px]">
-        <div className="mx-auto w-[430px] md:w-[900px] lg:w-[1370px]">
-          {/* 상단 탭 */}
-          <div className="mb-[24px] flex justify-end">
-            <div className="inline-flex rounded-[999px] bg-[#F3F3F3] p-[4px]">
+      {/* 메인 컨테이너 */}
+      <div className="relative z-10 mx-auto -mt-10 max-w-[1280px] px-4 md:-mt-20">
+        <div className="min-h-[500px] rounded-[20px] bg-[#FFFFFF] p-6 shadow-xl ring-1 ring-black/5 md:p-10">
+          {/* 상단 탭 + 제목 */}
+          <div className="mb-8 flex items-center justify-between border-b border-[#E5E5E5] pb-4">
+            <h2 className="text-xl font-bold text-[#323232]">
+              {currentTab === "shared" ? "공유된 기록" : "모든 기록"}
+            </h2>
+            <div className="flex rounded-lg bg-[#E5E5E5] p-1">
               <Link
                 href="/tripnotes?page=0&tab=all"
-                className={`rounded-[999px] px-4 py-2 text-[14px] font-medium ${
+                scroll={false}
+                className={`rounded-md px-4 py-2 text-sm font-medium transition-all ${
                   currentTab === "all"
-                    ? "bg-white text-[#222222] shadow-sm"
-                    : "text-[#888888]"
+                    ? "bg-[#FFFFFF] text-[#323232] shadow-sm"
+                    : "text-[#959595] hover:text-[#646464]"
                 }`}
               >
                 전체
               </Link>
               <Link
                 href="/tripnotes?page=0&tab=shared"
-                className={`rounded-[999px] px-4 py-2 text-[14px] font-medium ${
+                scroll={false}
+                className={`rounded-md px-4 py-2 text-sm font-medium transition-all ${
                   currentTab === "shared"
-                    ? "bg-white text-[#222222] shadow-sm"
-                    : "text-[#888888]"
+                    ? "bg-[#008CFF] text-[#FFFFFF] shadow-sm"
+                    : "text-[#959595] hover:text-[#646464]"
                 }`}
               >
                 공유됨
@@ -349,26 +365,31 @@ export default async function TripnotesPage({ searchParams }: PageProps) {
 
           {/* 에러 메시지 */}
           {error && (
-            <div className="mb-6 whitespace-pre-line rounded-[10px] border border-red-2 00 bg-red-50 p-4 text-sm text-red-600">
+            <div className="mb-8 rounded-[10px] border border-red-200 bg-red-50 p-4 text-center text-sm text-red-500">
               {error}
             </div>
           )}
 
           {/* 데이터 없음 UI */}
-          {!error && cards.length === 0 ? (
-            <div className="flex h-[300px] items-center justify-center rounded-[10px] border border-dashed border-[#B0B0B0]">
-              <p className="text-[16px] text-[#959595]">
+          {!error && cards.length === 0 && (
+            <div className="flex flex-col items-center justify-center rounded-[16px] border border-dashed border-[#E5E5E5] bg-[#F9FAFB] py-16 text-center text-[#959595]">
+              <p className="text-lg font-medium text-[#646464]">
                 {currentTab === "shared"
-                  ? "현재 공유 중인 트립노트가 없습니다."
+                  ? "공유된 트립노트가 없습니다."
                   : "아직 작성된 트립노트가 없습니다."}
               </p>
+              {currentTab !== "shared" && (
+                <p className="mt-2 text-sm">
+                  첫 번째 여행기를 TripLog에 남겨보세요.
+                </p>
+              )}
             </div>
-          ) : null}
+          )}
 
+          {/* 카드 리스트 */}
           {!error && cards.length > 0 && (
             <>
-              {/* 카드 그리드 */}
-              <div className="grid grid-cols-1 gap-[40px] md:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:gap-8">
                 {cards.map((n) => (
                   <TripNoteCard
                     key={n.noteId}
@@ -384,57 +405,52 @@ export default async function TripnotesPage({ searchParams }: PageProps) {
 
               {/* 페이지네이션 */}
               {totalPages > 1 && (
-                <div className="mt-[40px] flex justify-center">
-                  <div className="flex items-center gap-2">
-                    {/* 이전 */}
-                    {hasPrev ? (
-                      <Link
-                        href={makePageHref(page - 1)}
-                        className="flex h-9 items-center rounded-[999px] border border-[#D0D0D0] px-3 text-[14px] text-[#555555]"
-                      >
-                        이전
-                      </Link>
-                    ) : (
-                      <span className="flex h-9 items-center rounded-[999px] border border-[#D0D0D0] px-3 text-[14px] text-[#AAAAAA]">
-                        이전
-                      </span>
-                    )}
+                <div className="mt-12 flex items-center justify-center gap-2">
+                  {/* 이전 */}
+                  <Link
+                    href={hasPrev ? makePageHref(page - 1) : "#"}
+                    className={`flex h-10 items-center justify-center rounded-full px-4 text-sm font-medium transition-all ${
+                      hasPrev
+                        ? "border border-[#E5E5E5] bg-[#FFFFFF] text-[#646464] hover:bg-[#E5E5E5]/50"
+                        : "cursor-default bg-[#E5E5E5] text-[#959595]"
+                    }`}
+                    aria-disabled={!hasPrev}
+                  >
+                    이전
+                  </Link>
 
-                    {/* 페이지 번호들 */}
-                    <div className="flex items-center gap-1">
-                      {Array.from({ length: totalPages }).map((_, idx) => {
-                        const isActive = idx === page;
-                        const href = makePageHref(idx);
-                        return (
-                          <Link
-                            key={idx}
-                            href={href}
-                            className={`flex h-9 w-9 items-center justify-center rounded-[999px] text-[14px] ${
-                              isActive
-                                ? "bg-primary text-white"
-                                : "border border-[#D0D0D0] bg-white text-[#555555]"
-                            }`}
-                          >
-                            {idx + 1}
-                          </Link>
-                        );
-                      })}
-                    </div>
-
-                    {/* 다음 */}
-                    {hasNext ? (
-                      <Link
-                        href={makePageHref(page + 1)}
-                        className="flex h-9 items-center rounded-[999px] border border-[#D0D0D0] px-3 text-[14px] text-[#555555]"
-                      >
-                        다음
-                      </Link>
-                    ) : (
-                      <span className="flex h-9 items-center rounded-[999px] border border-[#D0D0D0] px-3 text-[14px] text-[#AAAAAA]">
-                        다음
-                      </span>
-                    )}
+                  {/* 페이지 번호 */}
+                  <div className="mx-2 flex gap-1">
+                    {Array.from({ length: totalPages }).map((_, idx) => {
+                      const isActive = idx === page;
+                      return (
+                        <Link
+                          key={idx}
+                          href={makePageHref(idx)}
+                          className={`flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold transition-all ${
+                            isActive
+                              ? "scale-105 bg-[#008CFF] text-[#FFFFFF] shadow-md"
+                              : "text-[#646464] hover:bg-[#E5E5E5]"
+                          }`}
+                        >
+                          {idx + 1}
+                        </Link>
+                      );
+                    })}
                   </div>
+
+                  {/* 다음 */}
+                  <Link
+                    href={hasNext ? makePageHref(page + 1) : "#"}
+                    className={`flex h-10 items-center justify-center rounded-full px-4 text-sm font-medium transition-all ${
+                      hasNext
+                        ? "border border-[#E5E5E5] bg-[#FFFFFF] text-[#646464] hover:bg-[#E5E5E5]/50"
+                        : "cursor-default bg-[#E5E5E5] text-[#959595]"
+                    }`}
+                    aria-disabled={!hasNext}
+                  >
+                    다음
+                  </Link>
                 </div>
               )}
             </>

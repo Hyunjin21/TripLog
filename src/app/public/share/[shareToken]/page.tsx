@@ -8,10 +8,10 @@ type PublicShareMetaResponse = {
   tripId: number;
   tripTitle: string;
   ownerNickname: string;
-  travelDate: string;         
+  travelDate: string;
   coverImageUrl: string | null;
   createdAt: string;
-  content?: string | null;    
+  content?: string | null;
 };
 
 type PublicSharePhoto = {
@@ -35,7 +35,7 @@ const API_BASE_URL = process.env.BACKEND_BASE_URL;
 const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.triplog.shop";
 
-// 공용 유틸 
+// 공용 유틸
 function formatDateLabel(dateStr?: string) {
   if (!dateStr) return "";
   const [y, m, d] = dateStr.split("-");
@@ -95,7 +95,7 @@ async function fetchSharePhotos(
   }
 }
 
-// SEO / 카카오 미리보기용 메타 태그 
+// SEO / 카카오 미리보기용 메타 태그
 export async function generateMetadata(
   { params }: PageProps,
 ): Promise<Metadata> {
@@ -157,7 +157,7 @@ export async function generateMetadata(
   };
 }
 
-// 공유된 트립노트 상세페이지 SSR
+// 공유된 트립노트 상세페이지
 export default async function PublicSharePage({ params }: PageProps) {
   const { shareToken } = await params;
 
@@ -188,13 +188,17 @@ export default async function PublicSharePage({ params }: PageProps) {
     coverImageUrl ||
     (photoList.length > 0 ? pickBestPhotoUrl(photoList[0]) ?? "" : "");
 
-  const subImages =
-    photoList.length > 1
-      ? photoList
-          .slice(1)
-          .map((p) => pickBestPhotoUrl(p))
-          .filter((url): url is string => Boolean(url))
-      : [];
+  // 나머지 이미지(메인 제외) → URL 기준으로 필터링
+  const subImages = photoList
+    .map((p) => pickBestPhotoUrl(p))
+    .filter(
+      (url): url is string =>
+        Boolean(url) && url !== mainImage,
+    );
+
+  // 메인/서브 전체를 하나의 갤러리로
+  const allImages = [mainImage, ...subImages].filter(Boolean);
+  const uniqueImages = Array.from(new Set(allImages));
 
   const bodyText =
     (content && content.trim().length > 0
@@ -203,90 +207,92 @@ export default async function PublicSharePage({ params }: PageProps) {
     "\n\nTripLog에서 오늘의 트립노트를 만나보세요.";
 
   return (
-    <section className="relative">
-      {/* 배경 이미지 */}
-      <div className="fixed inset-0 -z-10">
-        <Image
-          src="/images/BackgroundImage.jpg"
-          alt="트립노트 배경 이미지"
-          fill
-          priority
-          className="object-cover"
-        />
-        <div className="absolute inset-0 bg-black/50" />
+    <section className="relative min-h-screen bg-gray-50 pb-20">
+      {/* Hero */}
+      <div className="relative h-[250px] md:h-[300px]">
+        {mainImage ? (
+          <Image
+            src={mainImage}
+            alt="공유된 트립노트 대표 이미지"
+            fill
+            className="object-cover blur-sm opacity-60"
+          />
+        ) : (
+          <Image
+            src="/images/BackgroundImage.jpg"
+            alt="기본 배경 이미지"
+            fill
+            className="object-cover opacity-60"
+          />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-b from-black/50 to-transparent" />
       </div>
 
-      {/* 중앙 카드 레이아웃 */}
-      <div
-        className="fixed inset-0 z-[50] flex items-center justify-center"
-        aria-label="공개 트립노트 상세보기"
-      >
-        <div className="relative z-10 flex h-[800px] max-h-[90vh] w-[750px] flex-col rounded-[10px] bg-white p-[40px] shadow-md">
-          {/* 상단 중앙 타이틀 */}
-          <div className="mb-[15px] text-center">
-            <p className="text-[32px] font-bold">오늘의 트립노트</p>
-            <p className="text-[18px] text-gray-600">
-              {ownerNickname}님의 소중한 여행 기록
-            </p>
-          </div>
-
-          {/* 제목 + 날짜 */}
-          <div className="mb-[10px] flex flex-col gap-[4px]">
-            <div className="flex items-center gap-[12px]">
-              <p className="text-[22px] font-bold">{titleText}</p>
+      {/* 메인 카드 컨테이너 */}
+      <div className="relative z-10 mx-auto -mt-20 w-full max-w-[900px] px-4">
+        <div className="min-h-[600px] rounded-[20px] bg-[#FFFFFF] p-6 shadow-xl ring-1 ring-black/5 md:p-10">
+          {/* 날짜 + 제목 + 소제목 */}
+          <div className="mb-8 text-center">
+            <div className="flex flex-col items-center gap-2">
               {dateText && (
-                <span className="text-[22px] font-bold">
+                <span className="mb-3 inline-block rounded-[8px] bg-blue-50 px-3 py-1 text-sm font-bold text-[#008CFF]">
                   {dateText}
                 </span>
               )}
+              <h2 className="text-2xl font-bold text-[#323232] md:text-3xl">
+                {titleText}
+              </h2>
+              <p className="mt-2 text-sm text-[#646464] md:text-base">
+                {ownerNickname}님의 소중한 여행 기록
+              </p>
             </div>
           </div>
 
-          {/* 이미지 영역 */}
-          {hasImages && (
-            <div className="mb-[20px] w-full overflow-x-auto [-webkit-overflow-scrolling:touch]">
-              <div className="flex w-max gap-[20px] pr-[20px]">
-                {mainImage && (
-                  <div className="aspect-square w-[300px] shrink-0 overflow-hidden rounded-[10px]">
-                    <Image
-                      src={mainImage}
-                      alt="대표 이미지"
-                      width={600}
-                      height={600}
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
-                )}
-                {subImages.length > 0 && (
-                  <div className="grid grid-flow-col grid-rows-2 gap-[20px]">
-                    {subImages.map((src, i) => (
-                      <div
-                        key={i}
-                        className="aspect-square w-[140px] shrink-0 overflow-hidden rounded-[10px]"
-                      >
-                        <Image
-                          src={src}
-                          alt={`추가 이미지 ${i + 1}`}
-                          width={400}
-                          height={400}
-                          className="h-full w-full object-cover"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                )}
+          {/* 사진 */}
+          {hasImages && uniqueImages.length > 0 && (
+            <div className="mb-8">
+              <div className="w-full overflow-x-auto pb-2 custom-scrollbar">
+                <div className="flex h-[300px] w-max gap-3">
+                  {uniqueImages.map((src, i) => (
+                    <div
+                      key={i}
+                      className="group relative h-full w-[300px] shrink-0 overflow-hidden rounded-[12px] shadow-sm"
+                    >
+                      <Image
+                        src={src}
+                        alt={`여행 사진 ${i + 1}`}
+                        fill
+                        className="object-cover transition-transform duration-500 group-hover:scale-105"
+                      />
+                    </div>
+                  ))}
+                </div>
               </div>
+              {uniqueImages.length >= 3 && (
+                <p className="mt-2 text-center text-xs text-[#959595]">
+                  오른쪽으로 스크롤하여 더 많은 사진을 확인하세요
+                </p>
+              )}
             </div>
           )}
 
-          {/* 본문 영역 */}
-          <div className="mb-[20px] flex-1 overflow-y-auto pr-2">
-            <p className="whitespace-pre-line text-[22px]">
-              {bodyText}
-            </p>
+          {/* 본문 */}
+          <div className="prose prose-lg mb-12 max-w-none whitespace-pre-line leading-relaxed text-[#323232]">
+            {bodyText}
           </div>
 
-          <div className="mt-auto h-[10px]" />
+          {/* 트립로그 버튼 */}
+          <div className="border-t border-[#E5E5E5] pt-8 text-center">
+            <p className="mb-4 text-sm text-[#959595]">
+              나만의 여행 기록을 시작해보세요
+            </p>
+            <a
+              href={SITE_URL}
+              className="inline-flex h-[48px] items-center justify-center rounded-[10px] bg-[#008CFF] px-8 text-sm font-bold text-[#FFFFFF] shadow-md transition-colors hover:bg-[#0070CC]"
+            >
+              TripLog 시작하기
+            </a>
+          </div>
         </div>
       </div>
     </section>
