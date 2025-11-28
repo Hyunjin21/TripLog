@@ -32,6 +32,8 @@ type RightDockProps = {
 
   /** ✅ 일정 확정 후 상위(MapShell)의 todayItems를 다시 불러오고 싶을 때 */
   onSchedulesApplied?: () => void;
+  setDrawingSchedule?: (loading: boolean) => void;
+  
 };
 
 export default function RightDock({
@@ -43,6 +45,8 @@ export default function RightDock({
   onTodayItemsChange,
   onScheduleFromAI,
   onSchedulesApplied,
+  setDrawingSchedule,
+  
 }: RightDockProps) {
   const { panels, toggle } = usePanelStore();
 
@@ -63,6 +67,8 @@ export default function RightDock({
         onScheduleFromAI={onScheduleFromAI}
         // 🔥 여기! 일정 확정 후 MapShell에서 내려온 fetchTodaySchedules 호출
         onSchedulesApplied={onSchedulesApplied}
+        onScheduleLoadingChange={setDrawingSchedule}
+        
       />
     </DockPanel>
   );
