@@ -376,68 +376,124 @@ export default function ChatbotPanel({
       });
 
       // 🔥 백엔드가 보내는 event: CHAT 처리
-      es.addEventListener("CHAT", (rawEvent) => {
-        const event = rawEvent as MessageEvent;
-        try {
-          const parsed = JSON.parse(event.data) as {
-            index: number;
-            text: string;
-          };
-          const chunk = parsed.text ?? "";
+      // es.addEventListener("CHAT", (rawEvent) => {
+      //   const event = rawEvent as MessageEvent;
+      //   try {
+      //     const parsed = JSON.parse(event.data) as {
+      //       index: number;
+      //       text: string;
+      //     };
+      //     const chunk = parsed.text ?? "";
 
-          // JSON 파싱용 전체 텍스트는 그대로 누적
-          fullTextRef.current += chunk;
+      //     // JSON 파싱용 전체 텍스트는 그대로 누적
+      //     fullTextRef.current += chunk;
 
-          // 화면에 보일 텍스트에서 JSON/쉼표 덩어리는 제거
-          let safeChunk = chunk;
+      //     // 화면에 보일 텍스트에서 JSON/쉼표 덩어리는 제거
+      //     let safeChunk = chunk;
 
-          // 1) visitOrder 같은 일정 JSON이 들어간 chunk는 UI에서 숨김
-          if (/"visitOrder"\s*:/.test(safeChunk)) {
-            safeChunk = "";
-          }
-          // 2) 대체로 JSON/배열 형태만 있는 chunk도 숨김
-          if (/^[\s\[\]\{\}",0-9:.\-]+$/.test(safeChunk)) {
-            safeChunk = "";
-          }
-          // 3) 남은 게 쉼표/공백만이면 버리기
-          if (/^[\s,]+$/.test(safeChunk)) {
-            safeChunk = "";
-          }
+      //     // 1) visitOrder 같은 일정 JSON이 들어간 chunk는 UI에서 숨김
+      //     if (/"visitOrder"\s*:/.test(safeChunk)) {
+      //       safeChunk = "";
+      //     }
+      //     // 2) 대체로 JSON/배열 형태만 있는 chunk도 숨김
+      //     if (/^[\s\[\]\{\}",0-9:.\-]+$/.test(safeChunk)) {
+      //       safeChunk = "";
+      //     }
+      //     // 3) 남은 게 쉼표/공백만이면 버리기
+      //     if (/^[\s,]+$/.test(safeChunk)) {
+      //       safeChunk = "";
+      //     }
 
-          if (safeChunk) {
-            aiText += safeChunk;
+      //     if (safeChunk) {
+      //       aiText += safeChunk;
 
-            // 채팅창에 실시간으로 글자 붙이기 (JSON 제거된 상태)
-            setMessages((prev): Message[] => {
-              if (prev.length === 0) return prev;
-              const copy = [...prev];
-              const idx =
-                aiIndexRef.current != null
-                  ? aiIndexRef.current
-                  : copy.length - 1;
-              const current = copy[idx];
-              copy[idx] = {
-                ...current,
-                text: aiText,
-              };
-              return copy;
-            });
-          }
+      //       // 채팅창에 실시간으로 글자 붙이기 (JSON 제거된 상태)
+      //       setMessages((prev): Message[] => {
+      //         if (prev.length === 0) return prev;
+      //         const copy = [...prev];
+      //         const idx =
+      //           aiIndexRef.current != null
+      //             ? aiIndexRef.current
+      //             : copy.length - 1;
+      //         const current = copy[idx];
+      //         copy[idx] = {
+      //           ...current,
+      //           text: aiText,
+      //         };
+      //         return copy;
+      //       });
+      //     }
 
-          // 일정 JSON 파싱 (한 번만)
-          if (!scheduleParsedRef.current && onScheduleFromAI) {
-            const items = extractScheduleItems(fullTextRef.current);
-            if (items && items.length > 0) {
-              scheduleParsedRef.current = true;
-              onScheduleFromAI(items);
-              latestScheduleItemsRef.current = items;
-              setLastScheduleItems(items);
-            }
-          }
-        } catch (e) {
-          console.warn("[CHAT event parse error]", e);
-        }
+      //     // 일정 JSON 파싱 (한 번만)
+      //     if (!scheduleParsedRef.current && onScheduleFromAI) {
+      //       const items = extractScheduleItems(fullTextRef.current);
+      //       if (items && items.length > 0) {
+      //         scheduleParsedRef.current = true;
+      //         onScheduleFromAI(items);
+      //         latestScheduleItemsRef.current = items;
+      //         setLastScheduleItems(items);
+      //       }
+      //     }
+      //   } catch (e) {
+      //     console.warn("[CHAT event parse error]", e);
+      //   }
+      // });
+      // 🔥 백엔드가 보내는 event: CHAT 처리
+es.addEventListener("CHAT", (rawEvent) => {
+  const event = rawEvent as MessageEvent;
+  try {
+    const parsed = JSON.parse(event.data) as {
+      index: number;
+      text: string;
+    };
+    const chunk = parsed.text ?? "";
+
+    // JSON 파싱용 전체 텍스트는 그대로 누적
+    fullTextRef.current += chunk;
+
+    // 화면에 보일 텍스트: ❗이제는 visitOrder 들어간 JSON만 숨기고 나머지는 그대로 둠
+    let safeChunk = chunk;
+
+    // 1) 일정 JSON이 섞여 있는 chunk는 UI에서 숨김
+    if (/"visitOrder"\s*:/.test(safeChunk)) {
+      safeChunk = "";
+    }
+
+    // 👉 숫자만/공백만 있는 chunk도 이제는 살려둔다 (시간, 금액, 줄바꿈 때문에)
+
+    if (safeChunk) {
+      aiText += safeChunk;
+
+      // 채팅창에 실시간으로 글자 붙이기 (줄바꿈, 숫자 모두 유지)
+      setMessages((prev): Message[] => {
+        if (prev.length === 0) return prev;
+        const copy = [...prev];
+        const idx =
+          aiIndexRef.current != null ? aiIndexRef.current : copy.length - 1;
+        const current = copy[idx];
+        copy[idx] = {
+          ...current,
+          text: aiText,
+        };
+        return copy;
       });
+    }
+
+    // 일정 JSON 파싱 (한 번만)
+    if (!scheduleParsedRef.current && onScheduleFromAI) {
+      const items = extractScheduleItems(fullTextRef.current);
+      if (items && items.length > 0) {
+        scheduleParsedRef.current = true;
+        onScheduleFromAI(items);
+        latestScheduleItemsRef.current = items;
+        setLastScheduleItems(items);
+      }
+    }
+  } catch (e) {
+    console.warn("[CHAT event parse error]", e);
+  }
+});
+
 
       // 🔚 백엔드가 보내는 event: DONE 처리
       es.addEventListener("DONE", async () => {
