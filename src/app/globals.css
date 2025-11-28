@@ -139,6 +139,20 @@
   }
 }
 
+@layer utilities {
+  .font-roboto {
+    font-family: var(--font-roboto), system-ui, -apple-system, Segoe UI,
+      Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-weight: 500; /* Medium */
+  }
+
+  .font-apple-sd {
+    font-family: "Apple SD Gothic Neo", system-ui, -apple-system, Segoe UI,
+      "Helvetica Neue", Arial, "Noto Sans KR", "Malgun Gothic", sans-serif;
+    font-weight: 500; /* Medium */
+  }
+}
+
 .rdp {
   --rdp-cell-size: 40px;
   --rdp-caption-font-size: 18px;
@@ -173,4 +187,13 @@
   width: 0;
   height: 0;
   display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none; 
 }

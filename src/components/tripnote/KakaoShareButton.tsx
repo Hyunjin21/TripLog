@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 
 declare global {
   interface Window {
@@ -124,7 +123,6 @@ export default function KakaoShareButton({
       const dateLabel = formatDateLabel(travelDate);
       const nickname = ownerNickname ?? "누군가";
 
-      // 제목 · 날짜
       const baseTitle =
         tripTitle ||
         (dateLabel
@@ -133,10 +131,8 @@ export default function KakaoShareButton({
 
       const title = dateLabel ? `${baseTitle} · ${dateLabel}` : baseTitle;
 
-      // 설명
       const description = `${nickname}님이 소중한 여행의 순간을 공유했어요. 오늘의 트립노트로 만나보세요.`;
 
-      // 대표 이미지 (없으면 기본 이미지)
       const imageUrl =
         coverImageUrl ?? `${SITE_URL}/images/BackgroundImage.jpg`;
 
@@ -178,17 +174,12 @@ export default function KakaoShareButton({
       type="button"
       onClick={handleClick}
       disabled={loading}
-      className="flex cursor-pointer items-center gap-[6px]"
+      className="flex h-[40px] items-center justify-center rounded-[10px] bg-[#008CFF] px-5 text-sm font-bold text-white shadow-md transition-colors hover:bg-[#0070CC] disabled:opacity-60"
     >
-      <Image
-        src="/icons/ShareIcon.svg"
-        alt="공유하기"
-        width={20}
-        height={20}
-      />
-      <span className="text-[14px] font-medium">
-        {loading ? "공유 준비 중..." : "공유하기"}
-      </span>
+      {loading && (
+        <span className="mr-2 inline-block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+      )}
+      <span>{loading ? "공유 중..." : "공유하기"}</span>
     </button>
   );
 }
