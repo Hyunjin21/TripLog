@@ -325,67 +325,6 @@ export default function MapShell({ tripId, tripTitle, travelDate }: Props) {
     }
   }
 
-  // ④ SSE로 받은 일정 → 지도에 마커 "순차적으로" 표시 (🔴 AI 마커, 미리보기 용)
-  // function handleScheduleFromAI(items: AIScheduleItem[]) {
-  //   const map = mapRef.current;
-  //   if (!map) return;
-
-  //   const valid = items
-  //     .filter(
-  //       (i) =>
-  //         typeof i.lat === "number" &&
-  //         typeof i.lng === "number" &&
-  //         !Number.isNaN(i.lat) &&
-  //         !Number.isNaN(i.lng)
-  //     )
-  //     .sort((a, b) => (a.visitOrder ?? 0) - (b.visitOrder ?? 0))
-  //     .map((i) => ({
-  //       lat: i.lat,
-  //       lng: i.lng,
-  //       info: {
-  //         name: `${i.visitOrder}. ${i.placeName}`,
-  //       },
-  //     }));
-
-  //   if (!valid.length) return;
-
-  //   // 이전 검색/AI 마커 제거
-  //   map.clearMarkers();
-
-  //   // 🔹 1) 전체 동선 기준으로 한 번 줌 아웃해서 "모든 마커가 보이는 상태" 만들기
-  //   const boundsPoints = valid.map((p) => ({ lat: p.lat, lng: p.lng }));
-  //   map.fitBounds(boundsPoints);
-
-  //   // 새 애니메이션 세션 id
-  //   const myId = ++animationIdRef.current;
-
-  //   // 🔹 2) 순차적으로 마커를 찍되, 찍을 때마다 다시 전체 bounds 맞춰주기
-  //   (async () => {
-  //     const visited: { lat: number; lng: number }[] = [];
-
-  //     for (const p of valid) {
-  //       if (!mapRef.current || animationIdRef.current !== myId) {
-  //         setDrawingSchedule(false); // 중단될 때도 OFF
-  //         return;
-  //       }
-
-  //       visited.push({ lat: p.lat, lng: p.lng });
-
-  //       mapRef.current.addMarker(
-  //         { lat: p.lat, lng: p.lng },
-  //         p.info,
-  //         "ai" // 🔴 챗봇 일정 마커
-  //       );
-
-  //       // 전체 경로가 항상 화면에 보이도록
-  //       mapRef.current.fitBounds(boundsPoints);
-
-  //       await sleep(700);
-  //     }
-  //     setDrawingSchedule(false);
-  //   })();
-  // }
-
   function handleScheduleFromAI(items: AIScheduleItem[]) {
   const map = mapRef.current;
   if (!map) return;
