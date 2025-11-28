@@ -3,9 +3,13 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import type { Place } from "@/app/trips/_types/place";
 <<<<<<< HEAD
+<<<<<<< HEAD
 import AlertModal from "@/components/common/MapAlertModal"; // 경로 다르면 여기만 바꿔줘
 =======
 import AlertModal from "@/components/common/AlertModal"; // 경로 다르면 여기만 바꿔줘
+=======
+import AlertModal from "@/components/common/MapAlertModal"; // 경로 다르면 여기만 바꿔줘
+>>>>>>> e78d77b (♻️ refactor: 모달창 AlertModal -> MapAlertModal로 변경)
 
 >>>>>>> 0fbd01e (✨ feat: 공통 모달 적용으로 UI 일관서 향상)
 
