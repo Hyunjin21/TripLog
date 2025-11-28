@@ -19,6 +19,7 @@ type AIScheduleItem = {
 
 type RightDockProps = {
   tripId: string;
+  tripTitle: string; 
   travelDate: string;           // 🔁 date → travelDate
   candidates: Place[];
 
@@ -35,6 +36,7 @@ type RightDockProps = {
 
 export default function RightDock({
   tripId,
+  tripTitle,
   travelDate,
   candidates,
   todayItems,
@@ -55,6 +57,7 @@ export default function RightDock({
     >
       <ChatbotPanel
         tripId={tripId}
+        tripTitle={tripTitle}
         travelDate={travelDate}
         candidates={candidates}
         onScheduleFromAI={onScheduleFromAI}

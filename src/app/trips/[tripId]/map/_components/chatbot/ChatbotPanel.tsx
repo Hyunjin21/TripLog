@@ -36,6 +36,7 @@ export type AIScheduleItem = {
 
 type ChatbotPanelProps = {
   tripId: string;
+  tripTitle: string; 
   travelDate: string; // ✅ apply-schedules 에 보낼 날짜
   candidates: Place[];
 
@@ -48,6 +49,7 @@ type ChatbotPanelProps = {
 
 export default function ChatbotPanel({
   tripId,
+  tripTitle,
   travelDate,
   candidates,
   onScheduleFromAI,
@@ -436,7 +438,7 @@ export default function ChatbotPanel({
           AI 여행 플래너
         </h2>
         <p className="mt-1 text-[11px] text-gray-500 text-center">
-          Trip #{tripId} · 선택된 장소 {candidates.length}곳
+          {tripTitle} · 선택된 장소 {candidates.length}곳
         </p>
         {initializing && (
           <p className="mt-1 text-[11px] text-blue-500 text-center">
