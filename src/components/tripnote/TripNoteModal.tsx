@@ -9,7 +9,7 @@ type Props = {
   images: string[];
   title?: string;
   dateText?: string;
-  content?: string; 
+  content?: string;
 };
 
 export default function TripNoteModal({
@@ -20,12 +20,17 @@ export default function TripNoteModal({
   dateText,
   content,
 }: Props) {
+  // ESC 키로 닫기 + 바디 스크롤 방지
   React.useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+
     if (open) {
       document.addEventListener("keydown", onKey);
       document.body.style.overflow = "hidden";
     }
+
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
@@ -34,7 +39,6 @@ export default function TripNoteModal({
 
   if (!open) return null;
 
-  // 안전한 fallback 값들
   const safeTitle = title || "여행 제목";
   const safeDateText = dateText || "";
   const safeContent =
@@ -45,97 +49,132 @@ export default function TripNoteModal({
 
   return (
     <div
-      className="fixed inset-0 z-[1000] flex items-center justify-center"
+      className="fixed inset-0 z-[1000] overflow-y-auto p-4 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label="AI 트립노트 미리보기"
     >
       {/* 배경 오버레이 */}
       <div
-        className="absolute inset-0 bg-black/50"
+        className="fixed inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
         onClick={onClose}
         aria-hidden
       />
 
-      {/* 모달 박스 */}
-      <div className="relative z-10 flex h-[800px] max-h-[90vh] w-[750px] flex-col rounded-[10px] bg-white p-[40px] shadow-md">
-        {/* 오른쪽 상단 닫기 버튼 */}
+      {/* 모달 창 */}
+      <div className="relative mx-auto my-10 w-full max-w-[900px] rounded-[20px] bg-white shadow-2xl animate-fade-in-up">
+        {/* 우상단 X 버튼 */}
         <button
-          aria-label="닫기"
           onClick={onClose}
-          className="absolute right-[30px] top-[30px] cursor-pointer"
+          aria-label="닫기"
+          className="absolute right-4 top-4 rounded-full p-2 text-[#959595] transition-colors hover:bg-[#E5E5E5] hover:text-[#323232]"
         >
-          <img src="/icons/CloseIcon.svg" alt="닫기" />
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
         </button>
 
-        {/* 상단 중앙 타이틀 */}
-        <div className="mb-[15px] text-center">
-          <p className="text-[32px] font-bold">오늘의 트립노트</p>
-        </div>
+        {/* 내용 전체 */}
+        <div className="p-6 pt-10 md:p-8 md:pt-12">
+          {/* 제목 & 날짜 */}
+          <div className="mb-6 text-center">
+            {safeDateText && (
+              <span className="mb-3 inline-block rounded-[8px] bg-blue-50 px-3 py-1 text-xs font-bold text-[#008CFF]">
+                {safeDateText}
+              </span>
+            )}
+            <h3 className="text-2xl font-bold text-[#323232] md:text-3xl leading-tight">
+              {safeTitle}
+            </h3>
+          </div>
 
-        {/* 제목 + 날짜 */}
-        <div className="mb-[10px] flex items-center gap-[12px]">
-          <p className="text-[22px] font-bold">{safeTitle}</p>
-          {safeDateText && (
-            <span className="text-[22px] font-bold">
-              {safeDateText}
-            </span>
-          )}
-        </div>
-
-        {/* 이미지 영역 */}
-        {hasImages ? (
-          <div className="mb-[20px] w-full overflow-x-auto [-webkit-overflow-scrolling:touch]">
-            <div className="flex w-max gap-[20px] pr-[20px]">
-              <div className="aspect-square w-[300px] shrink-0 overflow-hidden rounded-[10px]">
+          {/* 이미지 영역 */}
+          {hasImages && (
+            <div className="mb-4 w-full overflow-x-auto pb-2 custom-scrollbar">
+              <div className="flex h-[300px] w-max gap-3">
+                {/* 첫 번째 이미지 (300x300) */}
                 {first && (
-                  <img
-                    src={first}
-                    alt="대표 이미지"
-                    className="h-full w-full object-cover"
-                  />
+                  <div className="relative h-full w-[300px] shrink-0 overflow-hidden rounded-[12px]">
+                    <img
+                      src={first}
+                      alt="대표 이미지"
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
                 )}
-              </div>
-              {rest.length > 0 && (
-                <div className="grid grid-flow-col grid-rows-2 gap-[20px]">
-                  {rest.map((src, i) => (
+
+                {images.length < 7 ? (
+                  rest.map((src, i) => (
                     <div
                       key={i}
-                      className="aspect-square w-[140px] shrink-0 overflow-hidden rounded-[10px]"
+                      className="relative h-full w-[300px] shrink-0 overflow-hidden rounded-[12px]"
                     >
                       <img
                         src={src}
-                        alt={`추가 이미지 ${i + 1}`}
+                        alt={`추가 이미지 ${i + 2}`}
                         className="h-full w-full object-cover"
                       />
                     </div>
-                  ))}
-                </div>
-              )}
+                  ))
+                ) : (
+                  rest.length > 0 && (
+                    <div className="grid h-full grid-flow-col grid-rows-2 gap-3">
+                      {rest.map((src, i) => (
+                        <div
+                          key={i}
+                          className="relative h-[144px] w-[144px] shrink-0 overflow-hidden rounded-[12px]"
+                        >
+                          <img
+                            src={src}
+                            alt={`추가 이미지 ${i + 2}`}
+                            className="h-full w-full object-cover"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  )
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* 안내 문구 */}
+          {hasImages && images.length >= 3 && (
+            <p className="mb-6 text-center text-xs text-[#959595]">
+              오른쪽으로 스크롤하여 더 많은 사진을 확인하세요
+            </p>
+          )}
+
+          {/* 본문 내용 */}
+          <div className="mb-8 max-w-none whitespace-pre-line text-[15px] leading-relaxed text-[#323232] md:text-base">
+            {safeContent}
+          </div>
+
+          {/* 하단 안내 + 트립노트 보러가기 */}
+          <div className="border-t border-[#E5E5E5] pt-4 text-center md:pt-6">
+            <p className="mb-4 text-xs text-[#646464] md:text-sm">
+              작성된 트립노트는 &lsquo;트립노트 모아보기&rsquo;에서 언제든 다시
+              확인할 수 있어요.
+            </p>
+            <div className="flex justify-center">
+              <Link
+                href="/tripnotes"
+                className="flex h-[48px] items-center justify-center rounded-[10px] bg-[#008CFF] px-8 text-sm font-bold text-white shadow-md transition-all hover:bg-[#0070CC] hover:scale-[0.99] md:text-base"
+              >
+                트립노트 보러가기
+              </Link>
             </div>
           </div>
-        ) : (
-          // 이미지가 하나도 없을 때 표시
-          <div className="mb-[20px] flex h-[200px] items-center justify-center rounded-[10px] border border-dashed border-[#D0D0D0] text-sm text-[#888]">
-            아직 등록된 사진이 없어요.
-          </div>
-        )}
-
-        {/* 본문 영역만 스크롤 */}
-        <div className="mb-[20px] flex-1 overflow-y-auto pr-2">
-          <p className="whitespace-pre-line text-[22px]">
-            {safeContent}
-          </p>
-        </div>
-
-        {/* 하단 버튼 (트립노트 목록으로 이동) */}
-        <div className="mt-auto flex justify-center">
-          <Link
-            href="/tripnotes"
-            className="flex h-[52px] w-[350px] items-center justify-center rounded-[10px] bg-primary text-[16px] text-white"
-          >
-            트립노트 모아보기 바로가기
-          </Link>
         </div>
       </div>
     </div>

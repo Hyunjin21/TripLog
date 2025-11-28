@@ -14,7 +14,7 @@ export default function PasswordResetLayout({
   return (
     <div className="min-h-screen bg-white">
       <AuthHeader />
-      <main className="mx-auto w-full max-w-md p-6">
+      <div className="w-full max-w-md mx-auto py-6">
         <Suspense
           fallback={
             <p className="py-10 text-center text-sm text-[#646464]">
@@ -24,7 +24,7 @@ export default function PasswordResetLayout({
         >
           {children}
         </Suspense>
-      </main>
+      </div>
     </div>
   );
 }

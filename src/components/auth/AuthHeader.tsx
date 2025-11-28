@@ -1,11 +1,21 @@
-import Link from 'next/link';
+import Link from "next/link";
+import Image from "next/image";
 
 export default function AuthHeader() {
-    return (
-        <header className="sticky top-0 z-50 flex justify-start px-13 py-6"> 
-            <Link href={"/"} className="text-2xl font-bold text-[#008CFF] hover:opacity-80">
-                TripLog
-            </Link>
-        </header>
-    );
+  return (
+    <header className="sticky top-0 z-[100] w-full bg-white">
+      <div className="mx-[120px] flex h-[80px] items-center justify-between">
+        <Link href="/" className="flex items-center gap-2">
+          <Image
+            src="/images/LogoImage.png" 
+            alt="TripLog Logo"
+            width={120}
+            height={36}
+            priority
+            className="drop-shadow-md"
+          />
+        </Link>
+      </div>
+    </header>
+  );
 }
