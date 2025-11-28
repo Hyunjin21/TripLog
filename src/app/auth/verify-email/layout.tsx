@@ -14,17 +14,11 @@ export default function VerifyEmailLayout({
   return (
     <div className="min-h-screen bg-white">
       <AuthHeader />
-      <main className="mx-auto w-full max-w-md p-6">
-        <Suspense
-          fallback={
-            <section className="flex min-h-[60vh] flex-col items-center justify-center">
-              <p className="text-lg text-[#323232]">이메일을 확인 중입니다...</p>
-            </section>
-          }
-        >
+      <div className="w-full max-w-md py-6 mx-auto">
+        <Suspense fallback={<p className="py-10 text-[#646464] text-center">확인 중...</p>}>
           {children}
         </Suspense>
-      </main>
+      </div>
     </div>
   );
 }

@@ -2,9 +2,19 @@
 
 import * as React from "react";
 import { Calendar } from "@/components/ui/calendar";
+import AlertModal from "@/components/common/AlertModal";
 
 type CreateTripProps = {
   onCreate: (params: { title: string; date: Date }) => Promise<void> | void;
+};
+
+// Alert 상태 타입
+type AlertState = {
+  open: boolean;
+  type: "alert" | "confirm";
+  title: string;
+  desc: string;
+  onConfirm?: () => void;
 };
 
 export default function CreateTrip({ onCreate }: CreateTripProps) {
@@ -13,8 +23,29 @@ export default function CreateTrip({ onCreate }: CreateTripProps) {
   const [isCalendarOpen, setIsCalendarOpen] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
 
+  // 알림 모달 상태
+  const [alertState, setAlertState] = React.useState<AlertState>({
+    open: false,
+    type: "alert",
+    title: "",
+    desc: "",
+  });
+
+  const showAlert = (title: string, desc: string) => {
+    setAlertState({
+      open: true,
+      type: "alert",
+      title,
+      desc,
+    });
+  };
+
+  const closeAlert = () => {
+    setAlertState((prev) => ({ ...prev, open: false, onConfirm: undefined }));
+  };
+
   const formatDateLabel = (d?: Date) => {
-    if (!d) return "여행 일정을 입력해주세요";
+    if (!d) return "여행 날짜 선택";
     const year = d.getFullYear();
     const month = String(d.getMonth() + 1).padStart(2, "0");
     const day = String(d.getDate()).padStart(2, "0");
@@ -29,90 +60,152 @@ export default function CreateTrip({ onCreate }: CreateTripProps) {
 
   const handleCreateClick = async (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
-    if (!title.trim()) {
-      alert("여행 제목을 입력해주세요.");
+
+    const trimmedTitle = title.trim();
+
+    if (!trimmedTitle) {
+      showAlert("입력 필요", "여행 제목을 입력해주세요.");
       return;
     }
     if (!date) {
-      alert("여행 일정을 선택해주세요.");
+      showAlert("입력 필요", "여행 날짜를 선택해주세요.");
       return;
     }
 
     try {
       setIsSubmitting(true);
-      await onCreate({ title: title.trim(), date });
+      await onCreate({ title: trimmedTitle, date });
+
+      // 성공 시 입력 초기화
       setTitle("");
       setDate(undefined);
     } catch (err: any) {
       console.error(err);
-      alert(err.message ?? "여행 생성 중 오류가 발생했어요.");
+      showAlert(
+        "여행 생성 실패",
+        err?.message ?? "여행 생성 중 오류가 발생했어요."
+      );
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <section
-      className="flex items-center justify-center py-[120px]"
-      onClick={() => setIsCalendarOpen(false)}
-    >
-      <div className="w-full max-w-[660px] text-center">
-        <p className="mb-[20px] text-[32px] font-bold text-white">
-          새로운 여행 만들기
-        </p>
+    <>
+      <section
+        className="flex items-center justify-center py-[120px]"
+        onClick={() => setIsCalendarOpen(false)}
+      >
+        <div className="w-full max-w-[660px] px-4 text-center">
+          <p className="mb-[24px] text-[32px] font-bold text-white drop-shadow-md">
+            새로운 여행 만들기
+          </p>
 
-        <div className="mx-auto flex w-full max-w-[660px] flex-col gap-[20px]">
-          {/* 제목 입력 */}
-          <div className="h-[52px] w-full rounded-full border border-white text-[22px]">
-            <input
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="여행 제목을 입력해주세요"
-              className="h-full w-full rounded-full bg-transparent text-center text-white outline-none placeholder:text-white"
-              onClick={(e) => e.stopPropagation()}
-            />
-          </div>
-
-          {/* 날짜 선택 */}
-          <div className="relative w-full">
-            <button
-              type="button"
-              className="h-[52px] w-full rounded-full border border-white text-white text-[22px]"
-              onClick={(e) => {
-                e.stopPropagation();
-                setIsCalendarOpen((prev) => !prev);
-              }}
-              disabled={isSubmitting}
-            >
-              {formatDateLabel(date)}
-            </button>
-
-            {isCalendarOpen && (
-              <div
-                className="absolute left-1/2 z-50 mt-[10px] -translate-x-1/2 rounded-[10px] border bg-background p-[10px] shadow-xl"
+          <div className="mx-auto flex w-full flex-col gap-[12px]">
+            {/* 제목 입력 */}
+            <div className="w-full">
+              <input
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="여행 제목을 입력해주세요 (예: 우정 여행)"
+                className="w-full rounded-[10px] border bg-white px-4 py-3 text-sm text-black shadow-sm outline-none
+                           placeholder:text-gray-400 focus:ring-2 focus:ring-[#008CFF]"
                 onClick={(e) => e.stopPropagation()}
-              >
-                <Calendar
-                  mode="single"
-                  selected={date}
-                  onSelect={handleDateSelect}
-                  className="rounded-[10px] border shadow-sm"
-                  captionLayout="dropdown"
-                />
-              </div>
-            )}
-          </div>
+                disabled={isSubmitting}
+              />
+            </div>
 
-          {/* 생성 버튼 */}
-          <button
-            className="h-[52px] w-full rounded-full bg-primary text-white text-[22px] disabled:opacity-60"
-            onClick={handleCreateClick}
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? "생성 중..." : "새로운 여행 만들기"}
-          </button>
+            <div className="flex w-full gap-[10px]">
+              {/* 날짜 선택 버튼 */}
+              <div className="relative flex-1">
+                <button
+                  type="button"
+                  className={`flex w-full items-center justify-between rounded-[10px] border bg-white px-4 py-3 text-left text-sm shadow-sm outline-none
+                             focus:ring-2 focus:ring-[#008CFF]
+                             ${date ? "text-black" : "text-gray-400"}`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsCalendarOpen((prev) => !prev);
+                  }}
+                  disabled={isSubmitting}
+                >
+                  <span>{formatDateLabel(date)}</span>
+                  {/* 달력 아이콘 */}
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    className="text-gray-400"
+                  >
+                    <path
+                      d="M19 4H5C3.89543 4 3 4.89543 3 6V20C3 21.1046 3.89543 22 5 22H19C20.1046 22 21 21.1046 21 20V6C21 4.89543 20.1046 4 19 4Z"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M16 2V6"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M8 2V6"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    <path
+                      d="M3 10H21"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+
+                {isCalendarOpen && (
+                  <div
+                    className="absolute left-0 top-full z-50 mt-2 w-full min-w-[300px] rounded-[10px] border bg-white p-4 shadow-xl"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <Calendar
+                      mode="single"
+                      selected={date}
+                      onSelect={handleDateSelect}
+                      className="rounded-md border"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* 생성 버튼 */}
+              <button
+                className="w-[100px] shrink-0 rounded-[10px] bg-[#008CFF] text-sm font-bold text-white shadow-md transition-colors hover:bg-[#0070CC] disabled:opacity-60"
+                onClick={handleCreateClick}
+                disabled={isSubmitting}
+              >
+                {isSubmitting ? "생성..." : "만들기"}
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+
+      {/* 알림 모달 */}
+      <AlertModal
+        open={alertState.open}
+        type={alertState.type}
+        title={alertState.title}
+        description={alertState.desc}
+        onClose={closeAlert}
+        onConfirm={alertState.onConfirm}
+      />
+    </>
   );
 }

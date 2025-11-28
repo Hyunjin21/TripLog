@@ -15,6 +15,7 @@ type Props = {
   date?: string;
   places?: Place[];
   generating?: boolean; // 중복 submit 방지용
+  title?: string;       
 };
 
 export default function TripNoteForm({
@@ -22,6 +23,7 @@ export default function TripNoteForm({
   date,
   places = [],
   generating = false,
+  title,
 }: Props) {
   const [files, setFiles] = React.useState<File[]>([]);
   const [previews, setPreviews] = React.useState<string[]>([]);
@@ -30,10 +32,9 @@ export default function TripNoteForm({
   const maxCount = 9;
   const maxReached = previews.length >= maxCount;
 
-  // 사진 추가하기 버튼, 영역 클릭
   const handlePick = () => {
     if (generating) return;
-    if (maxReached) return; // 9장 이상이면 동작 안 함
+    if (maxReached) return;
     fileRef.current?.click();
   };
 
@@ -45,50 +46,27 @@ export default function TripNoteForm({
       fr.readAsDataURL(f);
     });
 
-  // 파일 선택 시 files / previews를 한 번에 업데이트
   const handleFiles = async (fileList: FileList | null) => {
     if (!fileList || generating) return;
 
     const incoming = Array.from(fileList);
-
-    // 현재 상태 스냅샷
     const prevFiles = files;
     const prevPreviews = previews;
 
-    // 최대 9장 제한
     const available = Math.max(0, maxCount - prevFiles.length);
     if (available <= 0) return;
 
     const filesToAdd = incoming.slice(0, available);
-
-    console.log("[TripNoteForm] handleFiles incoming =", incoming);
-    console.log(
-      "[TripNoteForm] prevFiles.length =",
-      prevFiles.length,
-      "filesToAdd.length =",
-      filesToAdd.length,
-    );
-
     const newPreviews = await Promise.all(filesToAdd.map(toDataURL));
 
     const nextFiles = [...prevFiles, ...filesToAdd];
     const nextPreviews = [...prevPreviews, ...newPreviews];
 
-    console.log(
-      "[TripNoteForm] nextFiles.length =",
-      nextFiles.length,
-      "nextPreviews.length =",
-      nextPreviews.length,
-    );
-
     setFiles(nextFiles);
     setPreviews(nextPreviews);
   };
 
-  // 같은 사진 다시 선택할 수 있도록 value 비우기
-  const handleInputChange = async (
-    e: React.ChangeEvent<HTMLInputElement>,
-  ) => {
+  const handleInputChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     await handleFiles(e.target.files);
     e.target.value = "";
   };
@@ -101,8 +79,12 @@ export default function TripNoteForm({
   const formatDateLabel = (dateStr?: string) => {
     if (!dateStr) return "날짜 정보가 없습니다";
     const [year, month, day] = dateStr.split("-");
-    return `${year}.${month}.${day}`;
+    return `${year}년 ${month}월 ${day}일`;
   };
+
+  const safeTitle =
+    title ||
+    (date ? `${formatDateLabel(date)}의 트립노트` : "오늘의 트립노트");
 
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -114,152 +96,191 @@ export default function TripNoteForm({
   };
 
   return (
-    <form id="tripnote-form" onSubmit={onSubmit} className="p-[40px]">
-      <div className="flex flex-col lg:flex-row gap-[40px]">
-        {/* LEFT: 날짜 + 일정 리스트 영역 */}
-        <div className="w-full lg:w-[710px]">
-          {/* 날짜 */}
-          <div className="mb-[40px]">
-            <p className="font-bold text-[22px] pb-[20px]">날짜</p>
-
-            <div className="w-full h-[52px] border rounded-[10px] border-[#646464] flex items-center">
-              <span className="pl-[20px] font-normal text-[18px] text-[#323232]">
-                {formatDateLabel(date)}
-              </span>
+    <form id="tripnote-form" onSubmit={onSubmit} className="w-full">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
+        {/* LEFT: 제목 + 날짜 + 일정 리스트 */}
+        <div className="flex flex-col gap-8">
+          {/* 제목 */}
+          <div>
+            <h3 className="mb-2 text-lg font-bold text-[#323232]">제목</h3>
+            <div className="flex h-[52px] w-full items-center rounded-[10px] border border-gray-200 bg-gray-50 px-4 text-[#323232]">
+              {safeTitle}
             </div>
           </div>
-          {/* 일정 리스트 */}
-          <div>
-            <p className="font-bold text-[22px] mb-[20px]">일정 리스트</p>
 
-            {places.length === 0 ? (
-              <div className="min-h-[120px] max-h-[380px] flex items-center justify-center border border-dashed border-[#646464] rounded-[10px]">
-                <p className="text-[16px] text-[#959595]">
-                  선택된 날짜의 일정이 없습니다.
-                </p>
-              </div>
-            ) : (
-              <div className="max-h-[380px] overflow-y-auto pr-1">
-                <div className="flex flex-wrap gap-[20px]">
+          {/* 날짜 */}
+          <div>
+            <h3 className="mb-2 text-lg font-bold text-[#323232]">여행 날짜</h3>
+            <div className="flex h-[52px] w-full items-center rounded-[10px] border border-gray-200 bg-gray-50 px-4 text-[#323232]">
+              {formatDateLabel(date)}
+            </div>
+          </div>
+
+          {/* 일정 리스트 */}
+          <div className="flex flex-1 flex-col">
+            <h3 className="mb-4 text-lg font-bold text-[#323232]">
+              방문한 장소들
+            </h3>
+
+            <div className="min-h-[300px] flex-1 rounded-[10px] border border-gray-200 bg-gray-50 p-4">
+              {places.length === 0 ? (
+                <div className="flex h-full flex-col items-center justify-center text-[#959595]">
+                  <p className="text-sm">선택된 날짜에 일정이 없어요.</p>
+                </div>
+              ) : (
+                <div className="grid max-h-[400px] grid-cols-1 gap-3 overflow-y-auto pr-2 scrollbar-thin scrollbar-thumb-gray-300">
                   {places.map((p) => (
                     <div
                       key={p.id}
-                      className="w-full md:w-[calc(50%-10px)] h-[80px] flex gap-[10px] rounded-[10px] border border-[#959595] bg-white p-[10px]"
+                      className="rounded-xl border bg-white p-3 shadow-sm transition border-gray-200 hover:border-gray-300"
                     >
-                      {/* 장소 썸네일 */}
-                      <div className="h-[60px] w-[60px] shrink-0 rounded-[10px] bg-neutral-200 overflow-hidden">
-                        {p.imageUrl && (
-                          <img
-                            src={p.imageUrl}
-                            alt={p.name}
-                            className="h-full w-full object-cover"
-                          />
-                        )}
-                      </div>
-                      {/* 장소 정보 텍스트 */}
-                      <div className="min-w-0 flex flex-col justify-between">
-                        <div className="font-medium text-[16px] truncate">
-                          {p.name}
+                      <div className="flex items-start gap-3">
+                        {/* 썸네일 */}
+                        <div className="mt-0.5 h-14 w-14 shrink-0 overflow-hidden rounded-md bg-gray-100">
+                          {p.imageUrl ? (
+                            <img
+                              src={p.imageUrl}
+                              alt={p.name}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center text-[11px] text-[#959595]">
+                              사진 없음
+                            </div>
+                          )}
                         </div>
-                        <div className="text-[14px] text-neutral-600 truncate">
-                          {p.address}
+
+                        {/* 텍스트 */}
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-medium text-[#323232]">
+                            {p.name}
+                          </p>
+                          <p className="truncate text-xs text-[#646464]">
+                            {p.address}
+                          </p>
+                          {p.category && (
+                            <span className="mt-1 inline-block rounded-full border px-2 py-0.5 text-[11px] text-[#646464]">
+                              {p.category}
+                            </span>
+                          )}
                         </div>
-                        {p.category && (
-                          <div className="text-[14px] text-[#666666] truncate">
-                            {p.category}
-                          </div>
-                        )}
                       </div>
                     </div>
                   ))}
                 </div>
-              </div>
-            )}
+              )}
+            </div>
           </div>
         </div>
 
-        {/* RIGHT: 사진 추가하기 영역 */}
-        <div className="w-full lg:w-[710px] mt-[40px] lg:mt-0 lg:ml-[40px]">
-          {/* 제목 + 우측 상단 버튼 라인 */}
-          <div className="mb-[12px] flex items-center justify-between">
-            <p className="font-bold text-[22px]">사진 추가하기</p>
+        {/* RIGHT: 사진 선택 */}
+        <div className="flex h-full flex-col">
+          <div className="mb-4 flex items-center justify-between">
+            <h3 className="text-lg font-bold text-[#323232]">
+              사진 선택
+              <span className="ml-2 text-sm font-normal text-[#959595]">
+                ({previews.length}/{maxCount})
+              </span>
+            </h3>
             <button
               type="button"
               onClick={handlePick}
               disabled={generating || maxReached}
-              className="h-[32px] rounded-[8px] border border-[#646464] px-3 text-[14px] text-[#323232] disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+              className="rounded-[8px] bg-gray-100 px-3 py-1.5 text-sm font-medium text-[#323232] transition-colors hover:bg-gray-200 disabled:opacity-50"
             >
-              {maxReached
-                ? `최대 ${maxCount}장까지 업로드 가능`
-                : "사진 선택"}
+              + 사진 추가
             </button>
           </div>
 
-          {/* 사진 영역 */}
           <div
-            role={previews.length === 0 ? "button" : undefined}
-            tabIndex={previews.length === 0 ? 0 : -1}
-            // 사진이 없을 때만 큰 박스 클릭으로 파일 선택 가능
             onClick={previews.length === 0 ? handlePick : undefined}
-            onKeyDown={(e) => {
-              if (previews.length > 0) return;
-              if (e.key === "Enter" || e.key === " ") handlePick();
-            }}
-            className="w-full h-[360px] lg:h-[520px] rounded-[10px] border border-dashed border-[#646464] p-[20px] overflow-y-auto"
+            className={`
+              relative flex min-h-[400px] w-full flex-1 flex-col overflow-hidden rounded-[10px] border-2 transition-colors
+              ${
+                previews.length === 0
+                  ? "cursor-pointer border-dashed border-gray-300 bg-gray-50 hover:border-gray-400 hover:bg-gray-100"
+                  : "border-gray-200 bg-white"
+              }
+            `}
           >
             {previews.length === 0 ? (
-              <div className="flex h-full items-center justify-center">
-                <p className="text-[18px] text-[#959595]">
-                  사진을 추가해주세요. (최대 {maxCount}장)
+              <div className="flex h-full flex-col items-center justify-center text-[#959595]">
+                <p className="font-medium">
+                  이곳을 클릭하여 사진을 업로드하세요
+                </p>
+                <p className="mt-1 text-sm text-[#959595]">
+                  최대 {maxCount}장까지 선택 가능
                 </p>
               </div>
             ) : (
-              <div
-                className="grid grid-cols-2 md:grid-cols-3 gap-3"
-                onClick={(e) => e.stopPropagation()}
-              >
-                {previews.map((src, idx) => (
-                  <div
-                    key={idx}
-                    className="relative h-[180px] md:h-[200px] w-full overflow-hidden rounded-[10px]"
-                  >
-                    <img
-                      src={src}
-                      alt={`선택한 사진 ${idx + 1}`}
-                      className="h-full w-full object-cover"
-                    />
-                    {idx === 0 && (
-                      <span className="absolute left-2 top-2 rounded-[12px] bg-black/70 px-2 py-1 text-[12px] text-white">
-                        업로드 시 커버
-                      </span>
-                    )}
-                    {/* 개별 사진 삭제 버튼 */}
+              <div className="h-full overflow-y-auto p-4 scrollbar-thin">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {previews.map((src, idx) => (
+                    <div
+                      key={idx}
+                      className="group relative aspect-square overflow-hidden rounded-[10px] border border-gray-200 bg-gray-100 shadow-sm"
+                    >
+                      <img
+                        src={src}
+                        alt={`선택한 사진 ${idx + 1}`}
+                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                      />
+
+                      {idx === 0 && (
+                        <div className="absolute left-2 top-2 rounded-full bg-[#008CFF] px-2 py-0.5 text-[10px] font-bold text-white shadow-sm">
+                          대표
+                        </div>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeLocalAt(idx);
+                        }}
+                        aria-label="삭제"
+                        className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-black/50 text-white opacity-0 transition-opacity hover:bg-red-500 group-hover:opacity-100"
+                      >
+                        <svg
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="3"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <line x1="18" y1="6" x2="6" y2="18" />
+                          <line x1="6" y1="6" x2="18" y2="18" />
+                        </svg>
+                      </button>
+                    </div>
+                  ))}
+
+                  {!maxReached && (
                     <button
                       type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        removeLocalAt(idx);
-                      }}
-                      aria-label="삭제"
-                      className="absolute right-1 top-1 h-7 w-7 rounded-full bg-black/60 text-white"
+                      onClick={handlePick}
+                      className="flex aspect-square flex-col items-center justify-center rounded-[10px] border border-dashed border-gray-300 bg-gray-50 text-[#959595] transition-all hover:border-gray-400 hover:bg-gray-100"
                     >
-                      ×
+                      <span className="mb-1 text-2xl">+</span>
+                      <span className="text-xs">추가하기</span>
                     </button>
-                  </div>
-                ))}
+                  )}
+                </div>
               </div>
             )}
-          </div>
 
-          {/* 실제 파일 선택 input */}
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            multiple
-            className="hidden"
-            onChange={handleInputChange}
-          />
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={handleInputChange}
+            />
+          </div>
         </div>
       </div>
     </form>

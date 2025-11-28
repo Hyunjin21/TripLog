@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Header from "@/components/common/Header";
 
 export const metadata: Metadata = {
   title: "트립노트 모아보기",
@@ -8,8 +7,8 @@ export const metadata: Metadata = {
 
 export default function TripnotesLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
+    <div className="min-h-screen bg-gray-50">
       {children}
-    </>
+    </div>
   );
 }
