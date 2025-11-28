@@ -456,7 +456,7 @@ export default function MapShell({ tripId, tripTitle, travelDate }: Props) {
       <div className="absolute inset-0">
         <MapCanvas
           ref={mapRef}
-          center={{ lat: 37.4979, lng: 127.0276 }} // 강남역
+          center={{ lat: 37.4021, lng: 127.1087 }} // 강남역
           level={5}
         />
       </div>

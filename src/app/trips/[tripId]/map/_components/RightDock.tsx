@@ -53,7 +53,7 @@ export default function RightDock({
   return (
     <DockPanel
       side="right"
-      tabTop={64}
+      tabTop={200}
       width={panels.chatbot.width}
       open={panels.chatbot.open}
       label="AI"
@@ -67,8 +67,6 @@ export default function RightDock({
         onScheduleFromAI={onScheduleFromAI}
         // 🔥 여기! 일정 확정 후 MapShell에서 내려온 fetchTodaySchedules 호출
         onSchedulesApplied={onSchedulesApplied}
-        onScheduleLoadingChange={setDrawingSchedule}
-        
       />
     </DockPanel>
   );

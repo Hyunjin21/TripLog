@@ -413,11 +413,13 @@ const MapCanvas = forwardRef<MapHandle, Props>(function MapCanvas(
   });
 
   return (
+    
     <div
       ref={containerRef}
       className={`w-full h-full bg-gray-100 ${className}`}
       aria-label="Kakao Map"
     />
+    
   );
 });
 
