@@ -2,7 +2,12 @@
 
 import { useState, useRef, useEffect, useCallback } from "react";
 import type { Place } from "@/app/trips/_types/place";
+<<<<<<< HEAD
 import AlertModal from "@/components/common/MapAlertModal"; // 경로 다르면 여기만 바꿔줘
+=======
+import AlertModal from "@/components/common/AlertModal"; // 경로 다르면 여기만 바꿔줘
+
+>>>>>>> 0fbd01e (✨ feat: 공통 모달 적용으로 UI 일관서 향상)
 
 type Message = {
   role: "user" | "ai" | "system";
@@ -71,11 +76,17 @@ export default function ChatbotPanel({
     useState<PendingSchedule | null>(null);
   const [applying, setApplying] = useState(false);
 
+<<<<<<< HEAD
   const [pendingScheduleIndex, setPendingScheduleIndex] =
   useState<number | null>(null);
 
   const [alertOpen, setAlertOpen] = useState(false);
   const [alertMessage, setAlertMessage] = useState("");
+=======
+  const [alertOpen, setAlertOpen] = useState(false);      
+  const [alertMessage, setAlertMessage] = useState("");   
+
+>>>>>>> 0fbd01e (✨ feat: 공통 모달 적용으로 UI 일관서 향상)
 
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -318,7 +329,11 @@ export default function ChatbotPanel({
 
       setAlertMessage("오늘 일정이 확정되었어요! 🎉");
       setAlertOpen(true);
+<<<<<<< HEAD
       setPendingSchedule(null); // 확정 완료 후 안내 줄 비우기
+=======
+      // alert("오늘 일정이 확정되었어요! 🎉");
+>>>>>>> 0fbd01e (✨ feat: 공통 모달 적용으로 UI 일관서 향상)
       onSchedulesApplied?.();
     } catch (err) {
       console.error("[APPLY SCHEDULES ERROR]", err);
