@@ -76,8 +76,8 @@ export default function WishlistTodayTab({
                   className={[
                     "rounded-xl border bg-white p-3 shadow-sm transition",
                     isActive
-                      ? "border-[#008CFF] ring-2 ring-[#008CFF]/20"
-                      : "border-gray-200 hover:border-gray-300",
+                      ? "border-[#FF3B30] ring-2 ring-[#FF3B30]/20"
+                      : "border-gray-200 hover:border-[#FF3B30]/60",
                     dragIndex === index ? "opacity-70" : "",
                   ].join(" ")}
                 >

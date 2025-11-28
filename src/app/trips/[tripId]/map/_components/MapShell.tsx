@@ -58,6 +58,9 @@ export default function MapShell({ tripId, tripTitle, travelDate }: Props) {
   const [wishlistPlaces, setWishlistPlaces] = useState<Place[]>([]);
   const [todayItems, setTodayItems] = useState<Place[]>([]);
 
+  const [drawingSchedule, setDrawingSchedule] = useState(false);
+
+
   // 🔥 AI 일정 애니메이션 세션 id (새 일정이 오면 이전 애니메이션 중단용)
   const animationIdRef = useRef(0);
 
@@ -203,27 +206,6 @@ export default function MapShell({ tripId, tripTitle, travelDate }: Props) {
     });
   }
 
-  // function handleCreateTodayNote(items: Place[]) {
-  //   // 1) 장소 리스트를 세션에 저장
-  //   if (typeof window !== "undefined") {
-  //     const payload = items.map((p) => ({
-  //       id: p.id,
-  //       name: p.name,
-  //       address: p.address,
-  //       category: p.category,
-  //       lat: p.lat,
-  //       lng: p.lng,
-  //       thumbnailUrl: p.thumbnailUrl,
-  //     }));
-
-  //     const key = `triplog:tripnote:${tripId}:${travelDate}`;
-  //     sessionStorage.setItem(key, JSON.stringify(payload));
-  //     // 필요하면 사용 후 삭제도 가능 (작성 완료 시)
-  //   }
-
-  //   // 2) 트립노트 작성 페이지로 이동 (예: /trips/[tripId]/notes/new)
-  //   router.push(`/trips/${tripId}/notes/new?travelDate=${travelDate}`);
-  // }
 
   function handleCreateTodayNote(items: Place[]) {
     if (typeof window !== "undefined") {
@@ -382,7 +364,10 @@ export default function MapShell({ tripId, tripTitle, travelDate }: Props) {
       const visited: { lat: number; lng: number }[] = [];
 
       for (const p of valid) {
-        if (!mapRef.current || animationIdRef.current !== myId) return;
+        if (!mapRef.current || animationIdRef.current !== myId) {
+          setDrawingSchedule(false); // 중단될 때도 OFF
+          return;
+        }
 
         visited.push({ lat: p.lat, lng: p.lng });
 
@@ -397,6 +382,7 @@ export default function MapShell({ tripId, tripTitle, travelDate }: Props) {
 
         await sleep(700);
       }
+      setDrawingSchedule(false);
     })();
   }
 
@@ -425,6 +411,7 @@ export default function MapShell({ tripId, tripTitle, travelDate }: Props) {
 
       <RightDock
         tripId={tripId}
+        tripTitle={tripTitle}   
         travelDate={travelDate}
         candidates={aiCandidates}
         todayItems={todayItems}
@@ -432,6 +419,13 @@ export default function MapShell({ tripId, tripTitle, travelDate }: Props) {
         onScheduleFromAI={handleScheduleFromAI}
         onSchedulesApplied={fetchTodaySchedules} // 🔥 일정 확정 후 오늘 일정 다시 불러오기
       />
+      {drawingSchedule && (
+      <div className="absolute inset-0 flex items-center justify-center z-[9999] pointer-events-none">
+        <div className="px-4 py-2 rounded-xl bg-white shadow-lg border text-sm font-medium text-[#008CFF] animate-pulse">
+          지도에 일정을 그리는 중이에요... ✨
+        </div>
+      </div>
+    )}
     </main>
   );
 }

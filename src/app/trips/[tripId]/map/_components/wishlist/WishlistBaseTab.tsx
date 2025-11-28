@@ -60,8 +60,8 @@ export default function WishlistBaseTab({
                   className={[
                     "rounded-xl border bg-white p-3 shadow-sm transition",
                     isActive
-                      ? "border-[#008CFF] ring-2 ring-[#008CFF]/20"
-                      : "border-gray-200 hover:border-gray-300",
+                      ? "border-[#20C417] ring-2 ring-[#20C417]/20"
+                      : "border-gray-200 hover:border-[#20C417]/70",
                   ].join(" ")}
                 >
                   <div className="flex items-start gap-3">
