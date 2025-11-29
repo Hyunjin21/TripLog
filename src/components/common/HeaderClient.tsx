@@ -64,7 +64,7 @@ function NavLinks({
     <nav className="flex flex-col gap-2">
       {/* 나의 여행 일정 */}
       <Link
-        href="/trips"
+        href="/"
         className="flex items-center rounded-[10px] px-4 py-3 text-base font-medium text-[#323232] transition-colors hover:bg-gray-50 hover:text-[#008CFF] group"
         onClick={onCloseMenu}
       >
@@ -289,7 +289,7 @@ export default function HeaderClient({ initialUser }: HeaderClientProps) {
         !menuRef.current?.contains(t) &&
         !btnRef.current?.contains(t)
       ) {
-        // ✅ 모바일에서는 전역 바깥 클릭 닫기 금지
+        // 모바일에서는 전역 바깥 클릭 닫기 금지
         if (typeof window !== "undefined" && window.innerWidth >= 768) {
           setMenuOpen(false);
         }
@@ -314,7 +314,7 @@ export default function HeaderClient({ initialUser }: HeaderClientProps) {
     };
   }, [menuOpen]);
 
-    // 로그인 직후 isLoggedIn 쿠키가 있으면 /api/user 한 번 더 조회
+  // 로그인 직후 isLoggedIn 쿠키가 있으면 한 번 더 조회
   React.useEffect(() => {
     if (user) return;
 

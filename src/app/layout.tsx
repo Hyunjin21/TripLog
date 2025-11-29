@@ -21,6 +21,9 @@ const roboto = Roboto({
 export const metadata: Metadata = {
   title: "TripLog",
   description: "당일치기 여행 일정을 기록하고 공유하는 TripLog",
+  icons: {
+    icon: "/favicon.png",
+  },
 };
 
 export default function RootLayout({
