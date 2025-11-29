@@ -96,7 +96,7 @@ export default function TripNoteForm({
   };
 
   return (
-    <form id="tripnote-form" onSubmit={onSubmit} className="w-full">
+    <form id="tripnote-form" onSubmit={onSubmit} onClick={(e) => {e.stopPropagation();}} className="w-full">
       <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
         {/* LEFT: 제목 + 날짜 + 일정 리스트 */}
         <div className="flex flex-col gap-8">
@@ -136,7 +136,7 @@ export default function TripNoteForm({
                     >
                       <div className="flex items-start gap-3">
                         {/* 썸네일 */}
-                        <div className="mt-0.5 h-14 w-14 shrink-0 overflow-hidden rounded-md bg-gray-100">
+                        <div className="mt-0.5 h-14 w-14 shrink-0 overflow-hidden rounded-md bg-gray-100 flex items-center justify-center">
                           {p.imageUrl ? (
                             <img
                               src={p.imageUrl}
@@ -144,12 +144,13 @@ export default function TripNoteForm({
                               className="h-full w-full object-cover"
                             />
                           ) : (
-                            <div className="flex h-full w-full items-center justify-center text-[11px] text-[#959595]">
-                              사진 없음
-                            </div>
+                            <img
+                              src="/icons/small_logo_Icon.png"
+                              alt="기본 이미지"
+                              className="h-14 w-14 rounded-md object-contain opacity-80"
+                            />
                           )}
                         </div>
-
                         {/* 텍스트 */}
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-medium text-[#323232]">
