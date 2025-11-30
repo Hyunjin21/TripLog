@@ -41,7 +41,7 @@ export default function VerifyEmailPage() {
   }, [token]);
 
   return (
-    <section className="animate-fade-in-up rounded-[20px] bg-white p-8 text-center shadow-xl ring-1 ring-black/5 md:p-10">
+    <section className="animate-fade-in-up rounded-0 sm:rounded-[20px] bg-white text-center p-8 sm:shadow-xl ring-1 ring-black/5 md:p-10">
       {/* 로딩 상태 */}
       {status === "loading" && (
         <div className="flex flex-col items-center">

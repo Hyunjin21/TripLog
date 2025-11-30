@@ -29,7 +29,7 @@ type HeaderClientProps = {
   initialUser: User | null;
 };
 
-// 공통 서브 컴포넌트들 
+// 공통 서브 컴포넌트들
 
 function ProfileSection({ user }: { user: User | null }) {
   return (
@@ -240,12 +240,17 @@ export default function HeaderClient({ initialUser }: HeaderClientProps) {
     desc: "",
   });
 
-  const showAlert = (title: string, desc: string) => {
+  const showAlert = (
+    title: string,
+    desc: string,
+    onConfirm?: () => void,
+  ) => {
     setAlertState({
       open: true,
       type: "alert",
       title,
       desc,
+      onConfirm,
     });
   };
 
@@ -300,12 +305,12 @@ export default function HeaderClient({ initialUser }: HeaderClientProps) {
     return () => document.removeEventListener("mousedown", onDown);
   }, [menuOpen]);
 
-
   // 모바일에서 메뉴 열릴 때 body 스크롤 막기
   React.useEffect(() => {
-    if (typeof document === "undefined" || typeof window === "undefined") return;
+    if (typeof document === "undefined" || typeof window === "undefined")
+      return;
     if (!menuOpen) return;
-    if (window.innerWidth >= 768) return; 
+    if (window.innerWidth >= 768) return;
 
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -356,10 +361,17 @@ export default function HeaderClient({ initialUser }: HeaderClientProps) {
     };
   }, [user, pathname]);
 
-
+  // 비로그인 시 팝업 → 확인 누르면 로그인 페이지로 이동
   const handleMenuClick = () => {
     if (!user) {
-      showAlert("로그인 필요", "로그인 후 이용 가능한 메뉴입니다.");
+      showAlert(
+        "로그인 필요",
+        "로그인 후 이용 가능한 메뉴입니다.",
+        () => {
+          closeAlert();
+          router.push("/auth/login");
+        },
+      );
       return;
     }
     setMenuOpen((v) => !v);
