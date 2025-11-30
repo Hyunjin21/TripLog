@@ -87,7 +87,7 @@ export default function LoginPage() {
   };
 
   return (
-    <section className="animate-fade-in-up rounded-[20px] bg-white p-8 shadow-xl ring-1 ring-black/5 md:p-10">
+    <section className="animate-fade-in-up rounded-0 sm:rounded-[20px] bg-white p-8 sm:shadow-xl ring-1 ring-black/5 md:p-10">
       {/* 상단 타이틀 */}
       <div className="mb-8 text-center">
         <h1 className="text-2xl font-bold text-[#323232]">로그인</h1>

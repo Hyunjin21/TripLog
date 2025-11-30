@@ -96,7 +96,7 @@ export default function PasswordResetPage() {
   // 토큰 검증 중 화면
   if (validating) {
     return (
-      <section className="animate-fade-in-up rounded-[20px] bg-white p-8 text-center shadow-xl ring-1 ring-black/5 md:p-10">
+      <section className="animate-fade-in-up rounded-0 sm:rounded-[20px] text-center bg-white p-8 sm:shadow-xl ring-1 ring-black/5 md:p-10">
         <div className="flex flex-col items-center">
           <div className="mb-4 h-10 w-10 animate-spin rounded-full border-4 border-[#008CFF] border-t-transparent" />
           <p className="text-sm text-[#646464]">
@@ -110,7 +110,7 @@ export default function PasswordResetPage() {
   // 토큰 무효 / 만료 화면
   if (!valid) {
     return (
-      <section className="animate-fade-in-up rounded-[20px] bg-white p-8 text-center shadow-xl ring-1 ring-black/5 md:p-10">
+      <section className="animate-fade-in-up rounded-0 sm:rounded-[20px] text-center bg-white p-8 sm:shadow-xl ring-1 ring-black/5 md:p-10">
         <div className="mb-4 flex flex-col items-center">
           <div className="mb-4 rounded-full bg-red-100 p-4 text-red-500">
             <svg
@@ -148,7 +148,7 @@ export default function PasswordResetPage() {
 
   // 정상 토큰 → 폼 / 성공 화면
   return (
-    <section className="animate-fade-in-up rounded-[20px] bg-white p-8 shadow-xl ring-1 ring-black/5 md:p-10">
+    <section className="animate-fade-in-up rounded-0 sm:rounded-[20px] bg-white p-8 sm:shadow-xl ring-1 ring-black/5 md:p-10">
       {/* 제목 영역 */}
       <div className="mb-8 text-center">
         <h1 className="text-2xl font-bold text-[#323232]">비밀번호 재설정</h1>

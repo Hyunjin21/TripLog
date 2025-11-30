@@ -143,7 +143,7 @@ export default function MapHeaderClient({ initialUser }: MapHeaderClientProps) {
   return (
     <>
       <header className="absolute top-0 z-[100] w-full">
-        <div className="mx-[120px] flex h-[80px] items-center justify-between">
+        <div className="px-6 md:px-[120px] flex h-[80px] items-center justify-between">
           {/* 로고 영역 */}
           <Link href="/" className="flex items-center gap-2">
             <Image

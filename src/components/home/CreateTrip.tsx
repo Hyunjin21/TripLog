@@ -171,7 +171,7 @@ export default function CreateTrip({ onCreate }: CreateTripProps) {
 
                 {isCalendarOpen && (
                   <div
-                    className="absolute left-0 top-full z-50 mt-2 w-full min-w-[300px] rounded-[10px] border bg-white p-4 shadow-xl"
+                    className="absolute left-0 top-full z-50 mt-2 w-full min-w-[360px] rounded-[10px] border bg-white p-4 shadow-xl"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <Calendar
