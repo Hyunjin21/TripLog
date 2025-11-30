@@ -4,11 +4,11 @@ import React, { useEffect } from "react";
 
 type Props = {
   open: boolean;
-  type?: "alert" | "confirm"; 
+  type?: "alert" | "confirm";
   title?: string;
   description: string;
   onClose: () => void;
-  onConfirm?: () => void; 
+  onConfirm?: () => void;
   confirmLabel?: string;
   cancelLabel?: string;
 };
@@ -28,7 +28,7 @@ export default function AlertModal({
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
-    
+
     if (open) {
       document.body.style.overflow = "hidden";
       window.addEventListener("keydown", handleKey);
@@ -44,18 +44,19 @@ export default function AlertModal({
   return (
     <div className="fixed inset-0 z-[2000] flex items-center justify-center p-4">
       {/* 배경 */}
-      <div 
-        className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity" 
-        onClick={type === 'alert' ? onClose : undefined} 
+      <div
+        className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
+        onClick={type === "alert" ? onClose : undefined}
       />
 
       {/* 모달 박스 */}
-      <div className="relative w-full max-w-[400px] animate-fade-in-up flex-col overflow-hidden rounded-[20px] bg-white p-8 shadow-2xl ring-1 ring-black/5">
-        
+      <div className="relative flex w-full max-w-[400px] flex-col overflow-hidden rounded-[20px] bg-white p-8 shadow-2xl ring-1 ring-black/5 animate-fade-in-up">
         {/* 내용 */}
         <div className="text-center">
-          {title && <h3 className="mb-2 text-xl font-bold text-gray-900">{title}</h3>}
-          <p className="whitespace-pre-line text-gray-600 leading-relaxed">
+          {title && (
+            <h3 className="mb-2 text-xl font-bold text-gray-900">{title}</h3>
+          )}
+          <p className="whitespace-pre-line leading-relaxed text-gray-600">
             {description}
           </p>
         </div>
@@ -65,20 +66,20 @@ export default function AlertModal({
           {type === "confirm" && (
             <button
               onClick={onClose}
-              className="flex-1 h-[48px] rounded-[10px] border border-gray-300 bg-white text-base font-bold text-gray-600 hover:bg-gray-50 transition-colors"
+              className="flex-1 h-[48px] rounded-[10px] border border-gray-300 bg-white text-base font-bold text-gray-600 transition-colors hover:bg-gray-50"
             >
               {cancelLabel}
             </button>
           )}
           <button
             onClick={() => {
-              if (type === "confirm" && onConfirm) {
+              if (onConfirm) {
                 onConfirm();
               } else {
                 onClose();
               }
             }}
-            className="flex-1 h-[48px] rounded-[10px] bg-[#008CFF] text-base font-bold text-white shadow-md hover:bg-[#0070CC] transition-colors"
+            className="flex-1 h-[48px] rounded-[10px] bg-[#008CFF] text-base font-bold text-white shadow-md transition-colors hover:bg-[#0070CC]"
           >
             {confirmLabel}
           </button>

@@ -14,7 +14,7 @@ export default function VerifyEmailLayout({
   return (
     <div className="min-h-screen bg-white">
       <AuthHeader />
-      <div className="w-full max-w-md py-6 mx-auto">
+      <div className="w-full max-w-md py-0 sm:py-6 mx-auto">
         <Suspense fallback={<p className="py-10 text-[#646464] text-center">확인 중...</p>}>
           {children}
         </Suspense>
